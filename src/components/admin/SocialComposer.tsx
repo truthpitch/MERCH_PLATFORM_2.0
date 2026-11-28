@@ -82,11 +82,12 @@ export function SocialComposer({
     );
   }
 
-  function addPhoto(url: string) {
-    setNote("");
-    if (images.includes(url)) return setNote("That photo is already in this post.");
-    if (images.length >= photoLimit) return setNote(`This post already has the maximum of ${photoLimit} photos.`);
-    setImages([...images, url]);
+  /** Adds photos picked in one go (in the order they were clicked), skipping doubles and anything over the limit. */
+  function addPhotos(urls: string[]) {
+    const fresh = urls.filter((u, i) => !images.includes(u) && urls.indexOf(u) === i);
+    const room = photoLimit - images.length;
+    setNote(fresh.length > room ? `Only ${room} more ${room === 1 ? "photo fits" : "photos fit"}; the rest were left out.` : "");
+    setImages([...images, ...fresh.slice(0, Math.max(0, room))]);
   }
 
   function movePhoto(from: number, to: number) {
@@ -213,9 +214,21 @@ export function SocialComposer({
         )}
         <div className="flex flex-wrap items-center gap-1.5">
           {images.length < photoLimit && (
-            <MediaPicker images={media} folders={folders} defaultFolder="social" onCover={(i) => addPhoto(i.url)}
-              coverLabel="Add to post"
-              label={images.length ? "Add photo" : "Choose photo"}
+            <MediaPicker
+              images={media}
+              folders={folders}
+              defaultFolder="social"
+              onSelectMany={(picked) => addPhotos(picked.map((p) => p.url))}
+              maxSelect={photoLimit - images.length}
+              alreadyChosen={images}
+              label={images.length ? "Add photos" : "Choose photos"}
+              sizeHint={
+                <>
+                  Best for posts: <strong className="font-medium text-black">JPEG</strong>, square{" "}
+                  <strong className="font-medium text-black">1080 × 1080 px</strong> or portrait{" "}
+                  <strong className="font-medium text-black">1080 × 1350 px</strong> (4:5), under 8 MB.
+                </>
+              }
             />
           )}
           {images.length > 1 && (
