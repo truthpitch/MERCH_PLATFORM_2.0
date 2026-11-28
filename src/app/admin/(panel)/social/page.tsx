@@ -8,7 +8,7 @@ import { pickerData } from "@/lib/media";
 import { composerAccounts, composerProducts } from "@/lib/social/admin-data";
 import { isSocialMock } from "@/lib/social/mock";
 import { formatAmsterdam } from "@/lib/social/time";
-import { PLATFORM_LABEL, isPlatform } from "@/lib/social/types";
+import { PLATFORM_LABEL, isPlatform, parseImageUrls } from "@/lib/social/types";
 import { deleteSocialPostAction, retrySocialTargetAction } from "../../social-actions";
 
 const STATUSES = [
@@ -121,11 +121,19 @@ export default async function SocialAdmin({ searchParams }: { searchParams: Prom
                 {posts.map((p) => {
                   const allScheduled = p.targets.every((t) => t.status === "scheduled");
                   const busy = p.targets.some((t) => t.status === "publishing");
+                  const photos = parseImageUrls(p.imageUrls);
                   return (
                     <li key={p.id} className="flex flex-col gap-4 py-5 first:pt-0 last:pb-0 sm:flex-row">
-                      {p.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={p.imageUrl} alt="" className="h-20 w-20 shrink-0 border border-neutral-200 bg-neutral-100 object-cover" />
+                      {photos.length > 0 ? (
+                        <div className="relative h-20 w-20 shrink-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={photos[0]} alt="" className="h-20 w-20 border border-neutral-200 bg-neutral-100 object-cover" />
+                          {photos.length > 1 && (
+                            <span className="absolute bottom-1 right-1 bg-black px-1.5 text-[11px] font-semibold text-white" title={`Carousel of ${photos.length} photos`}>
+                              +{photos.length - 1}
+                            </span>
+                          )}
+                        </div>
                       ) : (
                         <div className="flex h-20 w-20 shrink-0 items-center justify-center border border-neutral-200 bg-neutral-50 text-[10px] uppercase tracking-wider text-neutral-400">
                           Text

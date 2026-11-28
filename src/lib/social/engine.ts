@@ -8,7 +8,7 @@ import { adapterFor } from "./adapters";
 import { decryptToken, encryptToken } from "./crypto";
 import { scrub } from "./meta";
 import { isSocialMock } from "./mock";
-import { CAPTION_LIMIT, NEEDS_IMAGE, PLATFORM_LABEL, SocialError, isPlatform, type Platform } from "./types";
+import { CAPTION_LIMIT, MAX_IMAGES, NEEDS_IMAGE, PLATFORM_LABEL, SocialError, isPlatform, parseImageUrls, type Platform } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Tokens are refreshed when they expire within this time. */
@@ -27,17 +27,20 @@ export function accountState(expiresAt: Date | null, now = new Date()): AccountS
 }
 
 /** Problems that stop a post from going to a platform, as readable sentences (empty = fine). */
-export function validateForPlatform(platform: Platform, caption: string, imageUrl: string | null): string[] {
+export function validateForPlatform(platform: Platform, caption: string, imageUrls: string[]): string[] {
   const name = PLATFORM_LABEL[platform];
   const problems: string[] = [];
-  if (NEEDS_IMAGE[platform] && !imageUrl) problems.push(`${name} needs an image.`);
-  if (!caption.trim() && !imageUrl) problems.push(`${name}: write a caption or add an image.`);
+  if (NEEDS_IMAGE[platform] && imageUrls.length === 0) problems.push(`${name} needs an image.`);
+  if (!caption.trim() && imageUrls.length === 0) problems.push(`${name}: write a caption or add an image.`);
+  if (imageUrls.length > MAX_IMAGES[platform]) {
+    problems.push(`${name} allows at most ${MAX_IMAGES[platform]} photos in one post (now ${imageUrls.length}).`);
+  }
   // Threads refuses posts with more than 5 different links.
   if (platform === "THREADS" && new Set(caption.match(/https?:\/\/[^\s]+/gi) ?? []).size > 5) problems.push("Threads allows at most 5 different links in a post.");
   if (caption.length > CAPTION_LIMIT[platform]) problems.push(`${name} allows at most ${CAPTION_LIMIT[platform]} characters (now ${caption.length}).`);
-  // Meta downloads the image itself, so it must be on a public https address (not localhost).
-  if (imageUrl && !isSocialMock() && !/^https:\/\/(?!localhost|127\.)/i.test(imageUrl)) {
-    problems.push(`${name} can only use an image on a public https address. Publish from the live site (truthpitch.com).`);
+  // Meta downloads the photos itself, so they must be on a public https address (not localhost).
+  if (!isSocialMock() && imageUrls.some((u) => !/^https:\/\/(?!localhost|127\.)/i.test(u))) {
+    problems.push(`${name} can only use photos on a public https address. Publish from the live site (truthpitch.com).`);
   }
   return problems;
 }
@@ -73,7 +76,8 @@ export async function publishTarget(targetId: number): Promise<"published" | "fa
   if (!isPlatform(account.platform)) return fail("Unknown platform.");
   const platform = account.platform;
 
-  const problems = validateForPlatform(platform, post.caption, post.imageUrl);
+  const imageUrls = parseImageUrls(post.imageUrls);
+  const problems = validateForPlatform(platform, post.caption, imageUrls);
   if (problems.length) return fail(problems.join(" "));
   if (accountState(account.expiresAt) === "expired") return fail(`Token expired, reconnect ${PLATFORM_LABEL[platform]}.`);
 
@@ -81,7 +85,7 @@ export async function publishTarget(targetId: number): Promise<"published" | "fa
     const accessToken = decryptToken(account.accessToken);
     const result = await adapterFor(platform).publish(
       { externalUserId: account.externalUserId, accessToken },
-      { caption: post.caption, imageUrl: post.imageUrl, previousContainerId: target.containerId },
+      { caption: post.caption, imageUrls, previousContainerId: target.containerId },
       async (containerId) => {
         await prisma.socialPostTarget.update({ where: { id: targetId }, data: { containerId } });
       },

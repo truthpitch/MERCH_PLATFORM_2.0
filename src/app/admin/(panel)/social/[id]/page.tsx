@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { pickerData } from "@/lib/media";
 import { composerAccounts, composerProducts } from "@/lib/social/admin-data";
 import { utcToAmsterdamInput } from "@/lib/social/time";
+import { parseImageUrls } from "@/lib/social/types";
 
 /** Edit a scheduled post (only while nothing of it has been published). */
 export default async function EditSocialPost({ params }: { params: Promise<{ id: string }> }) {
@@ -34,7 +35,7 @@ export default async function EditSocialPost({ params }: { params: Promise<{ id:
           initial={{
             id: post.id,
             caption: post.caption,
-            imageUrl: post.imageUrl,
+            imageUrls: parseImageUrls(post.imageUrls),
             productHandle: post.productHandle,
             accountIds: post.targets.flatMap((t) => (t.accountId ? [t.accountId] : [])),
             scheduledLocal: post.scheduledAt ? utcToAmsterdamInput(post.scheduledAt) : "",

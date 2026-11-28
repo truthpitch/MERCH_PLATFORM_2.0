@@ -112,7 +112,7 @@ async function checkPublishingLimit(userId: string, token: string) {
 export const threadsAdapter: SocialAdapter = {
   platform: "THREADS",
 
-  async publish({ externalUserId: userId, accessToken: token }, { caption, imageUrl, previousContainerId }, onContainer) {
+  async publish({ externalUserId: userId, accessToken: token }, { caption, imageUrls, previousContainerId }, onContainer) {
     // Retry: continue with the earlier upload if Threads still has it ready.
     let containerId: string | null = null;
     if (previousContainerId) {
@@ -124,16 +124,21 @@ export const threadsAdapter: SocialAdapter = {
     await checkPublishingLimit(userId, token);
 
     if (!containerId) {
-      const created = await metaRequest<{ id: string }>(
-        NAME,
-        "POST",
-        `${API}/${userId}/threads`,
-        imageUrl
-          ? { media_type: "IMAGE", image_url: imageUrl, text: caption || undefined, access_token: token }
-          : { media_type: "TEXT", text: caption, access_token: token },
-        60_000,
-      );
-      containerId = created.id;
+      const create = (params: Record<string, string | undefined>) =>
+        metaRequest<{ id: string }>(NAME, "POST", `${API}/${userId}/threads`, { ...params, access_token: token }, 60_000).then((r) => r.id);
+      if (imageUrls.length === 0) {
+        containerId = await create({ media_type: "TEXT", text: caption });
+      } else if (imageUrls.length === 1) {
+        containerId = await create({ media_type: "IMAGE", image_url: imageUrls[0], text: caption || undefined });
+      } else {
+        // Carousel: one container per photo (no text). Upload them all first, then wait
+        // until each is ready (they're processed at the same time), then create the carousel.
+        const children: string[] = [];
+        for (const url of imageUrls) children.push(await create({ media_type: "IMAGE", image_url: url, is_carousel_item: "true" }));
+        await Promise.all(children.map((child) => waitUntilFinished(child, token)));
+        containerId = await create({ media_type: "CAROUSEL", children: children.join(","), text: caption || undefined });
+      }
+      // Only the post's own container is remembered: it tells a retry whether it's already published.
       await onContainer?.(containerId);
     }
     await waitUntilFinished(containerId, token);

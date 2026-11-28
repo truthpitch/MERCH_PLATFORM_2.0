@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveSocialPostAction, type ComposeState } from "@/app/admin/social-actions";
-import { CAPTION_LIMIT, NEEDS_IMAGE, PLATFORM_LABEL, type Platform } from "@/lib/social/types";
+import { CAPTION_LIMIT, MAX_IMAGES, MAX_IMAGES_ANY, NEEDS_IMAGE, PLATFORM_LABEL, type Platform } from "@/lib/social/types";
 import { MediaPicker, type PickerFolder, type PickerImage } from "./MediaPicker";
 import { inputClass, labelClass, smallButtonClass } from "./styles";
 
 export type ComposerAccount = { id: number; platform: Platform; username: string; state: "connected" | "expiring" | "expired" };
-export type ComposerProduct = { handle: string; title: string; image: string | null; url: string };
+export type ComposerProduct = { handle: string; title: string; images: string[]; url: string };
 export type ComposerInitial = {
   id: number;
   caption: string;
-  imageUrl: string | null;
+  imageUrls: string[];
   productHandle: string | null;
   accountIds: number[];
   scheduledLocal: string;
@@ -21,7 +21,13 @@ export type ComposerInitial = {
 // A .jpg file, or a Shopify image that is converted to JPEG (?format=jpg).
 const isJpeg = (url: string) => /\.jpe?g$/i.test(url.split("?")[0]) || /[?&]format=p?jpg\b/i.test(url);
 
-/** Write a post for Instagram and/or Threads, then post it now or schedule it. */
+const iconButton =
+  "flex h-6 w-6 items-center justify-center bg-white/90 text-xs text-black hover:bg-white disabled:opacity-30 border border-neutral-300";
+
+/**
+ * Write a post for Instagram and/or Threads, then post it now or schedule it.
+ * One photo is a normal post; two or more become a carousel people swipe through.
+ */
 export function SocialComposer({
   accounts,
   products,
@@ -37,15 +43,23 @@ export function SocialComposer({
 }) {
   const [state, action, pending] = useActionState<ComposeState, FormData>(saveSocialPostAction, {});
   const [caption, setCaption] = useState(initial?.caption ?? "");
-  const [image, setImage] = useState(initial?.imageUrl ?? "");
+  const [images, setImages] = useState<string[]>(initial?.imageUrls ?? []);
   const [product, setProduct] = useState(initial?.productHandle ?? "");
   const [checked, setChecked] = useState<Set<number>>(
-    () => new Set(initial?.accountIds ?? accounts.filter((a) => a.state !== "expired" && (!NEEDS_IMAGE[a.platform] || initial?.imageUrl)).map((a) => a.id)),
+    () =>
+      new Set(
+        initial?.accountIds ??
+          accounts.filter((a) => a.state !== "expired" && (!NEEDS_IMAGE[a.platform] || (initial?.imageUrls.length ?? 0) > 0)).map((a) => a.id),
+      ),
   );
   const [when, setWhen] = useState<"now" | "schedule">(initial ? "schedule" : "now");
+  const [note, setNote] = useState("");
 
   const platformsUsed = new Set(accounts.filter((a) => checked.has(a.id)).map((a) => a.platform));
-  const blocked = (a: ComposerAccount) => a.state === "expired" || (NEEDS_IMAGE[a.platform] && !image);
+  // The fewest photos any ticked platform allows (Instagram 10, Threads 20).
+  const photoLimit = platformsUsed.size ? Math.min(...[...platformsUsed].map((p) => MAX_IMAGES[p])) : MAX_IMAGES_ANY;
+  const blocked = (a: ComposerAccount) =>
+    a.state === "expired" || (NEEDS_IMAGE[a.platform] && images.length === 0) || images.length > MAX_IMAGES[a.platform];
   const toggle = (id: number, on: boolean) =>
     setChecked((prev) => {
       const next = new Set(prev);
@@ -54,19 +68,44 @@ export function SocialComposer({
       return next;
     });
 
+  /** Unticks platforms that can't take the new photo list (none for Instagram, too many). */
+  function setPhotos(next: string[]) {
+    setImages(next);
+    setChecked(
+      (prev) =>
+        new Set(
+          [...prev].filter((id) => {
+            const a = accounts.find((x) => x.id === id);
+            return a && !(NEEDS_IMAGE[a.platform] && next.length === 0) && next.length <= MAX_IMAGES[a.platform];
+          }),
+        ),
+    );
+  }
+
+  function addPhoto(url: string) {
+    setNote("");
+    if (images.includes(url)) return setNote("That photo is already in this post.");
+    if (images.length >= photoLimit) return setNote(`This post already has the maximum of ${photoLimit} photos.`);
+    setImages([...images, url]);
+  }
+
+  function movePhoto(from: number, to: number) {
+    if (to < 0 || to >= images.length) return;
+    const next = [...images];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setImages(next);
+  }
+
   function pickProduct(handle: string) {
     setProduct(handle);
     const p = products.find((x) => x.handle === handle);
     if (!p) return;
-    const text = `${p.title}\n\nShop it: ${p.url}`;
-    if (!caption.trim() || window.confirm("Replace the caption with this product's title and link?")) setCaption(text);
-    if (p.image) setImage(p.image);
-  }
-
-  function removeImage() {
-    setImage("");
-    // Instagram can't post without an image: untick it.
-    setChecked((prev) => new Set([...prev].filter((id) => !NEEDS_IMAGE[accounts.find((a) => a.id === id)?.platform ?? "THREADS"])));
+    const hasContent = caption.trim() || images.length > 0;
+    if (hasContent && !window.confirm("Replace the caption and photos with this product's title, link and photos?")) return;
+    setCaption(`${p.title}\n\nShop it: ${p.url}`);
+    setNote(p.images.length > photoLimit ? `This product has ${p.images.length} photos; the first ${photoLimit} were added.` : "");
+    setImages(p.images.slice(0, photoLimit));
   }
 
   if (accounts.length === 0) {
@@ -85,11 +124,14 @@ export function SocialComposer({
     const a = accounts.find((x) => x.id === id);
     return a && !blocked(a);
   });
+  const nonJpeg = images.filter((u) => !isJpeg(u)).length;
 
   return (
     <form action={action} className="grid gap-6">
       {initial && <input type="hidden" name="id" value={initial.id} />}
-      <input type="hidden" name="imageUrl" value={image} />
+      {images.map((url) => (
+        <input key={url} type="hidden" name="imageUrl" value={url} />
+      ))}
 
       {/* Product */}
       <div>
@@ -104,7 +146,7 @@ export function SocialComposer({
             </option>
           ))}
         </select>
-        <p className="mt-1 text-xs text-neutral-500">Fills in the caption with the product name and link, and uses the product photo.</p>
+        <p className="mt-1 text-xs text-neutral-500">Fills in the caption with the product name and link, and adds all the product&apos;s photos.</p>
       </div>
 
       {/* Caption */}
@@ -129,37 +171,81 @@ export function SocialComposer({
         </p>
       </div>
 
-      {/* Image */}
+      {/* Photos */}
       <div>
         <span className={labelClass}>
-          Image <span className="normal-case tracking-normal text-neutral-400">(required for Instagram)</span>
+          Photos{" "}
+          <span className="normal-case tracking-normal text-neutral-400">
+            ({images.length} / {photoLimit}; required for Instagram)
+          </span>
         </span>
-        <div className="flex flex-wrap items-start gap-4">
-          {image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" className="h-32 w-32 border border-neutral-200 bg-neutral-100 object-cover" />
-          )}
-          <div className="flex flex-wrap gap-1.5">
-            <MediaPicker
-              images={media}
-              folders={folders}
-              defaultFolder="social"
-              onCover={(i) => setImage(i.url)}
-              label={image ? "Change image" : "Choose image"}
+        {images.length > 0 && (
+          <ol className="mb-3 flex flex-wrap gap-3" aria-label="Photos in posting order">
+            {images.map((url, i) => (
+              <li key={url} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={url} alt={`Photo ${i + 1}`} className="h-28 w-28 border border-neutral-200 bg-neutral-100 object-cover" />
+                <span className="absolute left-1 top-1 bg-black px-1.5 text-[11px] font-semibold text-white">{i + 1}</span>
+                <span className="absolute right-1 top-1">
+                  <button type="button" onClick={() => setPhotos(images.filter((_, j) => j !== i))} className={iconButton} aria-label={`Remove photo ${i + 1}`}>
+                    ✕
+                  </button>
+                </span>
+                {images.length > 1 && (
+                  <span className="absolute bottom-1 left-1 flex gap-1">
+                    <button type="button" onClick={() => movePhoto(i, i - 1)} disabled={i === 0} className={iconButton} aria-label={`Move photo ${i + 1} earlier`}>
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => movePhoto(i, i + 1)}
+                      disabled={i === images.length - 1}
+                      className={iconButton}
+                      aria-label={`Move photo ${i + 1} later`}
+                    >
+                      →
+                    </button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {images.length < photoLimit && (
+            <MediaPicker images={media} folders={folders} defaultFolder="social" onCover={(i) => addPhoto(i.url)}
+              coverLabel="Add to post"
+              label={images.length ? "Add photo" : "Choose photo"}
             />
-            {image && (
-              <button type="button" onClick={removeImage} className={smallButtonClass}>
-                Remove
-              </button>
-            )}
-          </div>
+          )}
+          {images.length > 1 && (
+            <button type="button" onClick={() => setPhotos([])} className={smallButtonClass}>
+              Remove all
+            </button>
+          )}
         </div>
-        <p className="mt-2 text-xs text-neutral-500">
-          One image. Use a <strong className="font-medium text-neutral-700">JPEG</strong> (Instagram only accepts JPEG). Meta downloads it from your live
-          website, so scheduled posts only work from truthpitch.com.
-        </p>
-        {image && !isJpeg(image) && (
-          <p className="mt-1 text-xs font-medium text-black">This image doesn&apos;t look like a JPEG. Instagram may refuse it.</p>
+        {note && (
+          <p role="status" className="mt-2 text-xs font-medium text-black">
+            {note}
+          </p>
+        )}
+        <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-neutral-500">
+          <li>
+            One photo is a normal post; <strong className="font-medium text-neutral-700">two or more become a carousel</strong> people swipe through, in
+            this order. Instagram allows up to {MAX_IMAGES.INSTAGRAM} photos, Threads up to {MAX_IMAGES.THREADS}.
+          </li>
+          {images.length > 1 && platformsUsed.has("INSTAGRAM") && (
+            <li>Instagram crops every photo in a carousel to the shape of the first one (e.g. square or 4:5), so use photos of the same shape.</li>
+          )}
+          <li>
+            Use <strong className="font-medium text-neutral-700">JPEG</strong> photos (Instagram only accepts JPEG). Meta downloads them from your live
+            website, so posting only works from truthpitch.com.
+          </li>
+        </ul>
+        {nonJpeg > 0 && (
+          <p className="mt-1 text-xs font-medium text-black">
+            {nonJpeg === 1 ? "One photo doesn't" : `${nonJpeg} photos don't`} look like a JPEG. Instagram may refuse {nonJpeg === 1 ? "it" : "them"}.
+          </p>
         )}
       </div>
 
@@ -186,7 +272,8 @@ export function SocialComposer({
                 <span className="font-medium">{PLATFORM_LABEL[a.platform]}</span>
                 <span className="text-neutral-500">@{a.username}</span>
                 {a.state === "expired" && <span className="text-xs">(reconnect first)</span>}
-                {a.state !== "expired" && NEEDS_IMAGE[a.platform] && !image && <span className="text-xs">(add an image first)</span>}
+                {a.state !== "expired" && NEEDS_IMAGE[a.platform] && images.length === 0 && <span className="text-xs">(add a photo first)</span>}
+                {a.state !== "expired" && images.length > MAX_IMAGES[a.platform] && <span className="text-xs">(max {MAX_IMAGES[a.platform]} photos)</span>}
               </label>
             );
           })}

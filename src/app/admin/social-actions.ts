@@ -9,7 +9,7 @@ import { encryptToken, isTokenKeyConfigured } from "@/lib/social/crypto";
 import { accountState, publishTarget, validateForPlatform } from "@/lib/social/engine";
 import { isSocialMock } from "@/lib/social/mock";
 import { amsterdamToUtc } from "@/lib/social/time";
-import { PLATFORM_LABEL, isPlatform } from "@/lib/social/types";
+import { MAX_IMAGES_ANY, PLATFORM_LABEL, isPlatform } from "@/lib/social/types";
 
 export type ComposeState = { error?: string };
 
@@ -29,7 +29,8 @@ export async function saveSocialPostAction(_prev: ComposeState, fd: FormData): P
   const editId = idOf(fd);
   // Not trimmed: spacing at the start/end of a caption can be intentional, but empty-only isn't.
   const caption = String(fd.get("caption") ?? "").replace(/\r\n?/g, "\n").slice(0, 5000);
-  const imageUrl = str(fd, "imageUrl", 1000) || null;
+  // Photos in the order shown in the composer; the same photo twice counts once.
+  const rawImages = [...new Set(fd.getAll("imageUrl").map((v) => String(v).trim().slice(0, 1000)).filter(Boolean))];
   const productHandle = str(fd, "productHandle", 200) || null;
   const accountIds = fd
     .getAll("account")
@@ -37,18 +38,19 @@ export async function saveSocialPostAction(_prev: ComposeState, fd: FormData): P
     .filter((n) => Number.isInteger(n) && n > 0);
   const when = fd.get("when") === "schedule" ? "schedule" : "now";
 
-  if (imageUrl && !/^(https?:\/\/|\/)/i.test(imageUrl)) return { error: "That image address isn't valid." };
+  if (rawImages.some((u) => !/^(https?:\/\/|\/)/i.test(u))) return { error: "One of the image addresses isn't valid." };
+  if (rawImages.length > MAX_IMAGES_ANY) return { error: `Choose at most ${MAX_IMAGES_ANY} photos.` };
   if (accountIds.length === 0) return { error: "Choose at least one account (Instagram or Threads)." };
   const accounts = await prisma.socialAccount.findMany({ where: { id: { in: accountIds } } });
   if (accounts.length !== accountIds.length) return { error: "One of the accounts no longer exists. Reload the page." };
 
   // Site images (/media/…) become full addresses, because Meta downloads them from the web.
-  const fullImage = imageUrl ? absoluteUrl(imageUrl) : null;
+  const imageUrls = rawImages.map((u) => absoluteUrl(u));
 
   const problems: string[] = [];
   for (const a of accounts) {
     if (!isPlatform(a.platform)) continue;
-    problems.push(...validateForPlatform(a.platform, caption, fullImage));
+    problems.push(...validateForPlatform(a.platform, caption, imageUrls));
     if (accountState(a.expiresAt) === "expired") problems.push(`The ${PLATFORM_LABEL[a.platform]} token has expired: reconnect it under Accounts first.`);
   }
   if (problems.length) return { error: [...new Set(problems)].join(" ") };
@@ -72,12 +74,12 @@ export async function saveSocialPostAction(_prev: ComposeState, fd: FormData): P
       prisma.socialPostTarget.deleteMany({ where: { postId: editId } }),
       prisma.socialPost.update({
         where: { id: editId },
-        data: { caption, imageUrl: fullImage, productHandle, scheduledAt, targets: { create: targets } },
+        data: { caption, imageUrls: JSON.stringify(imageUrls), productHandle, scheduledAt, targets: { create: targets } },
       }),
     ]);
     postId = editId;
   } else {
-    postId = (await prisma.socialPost.create({ data: { caption, imageUrl: fullImage, productHandle, scheduledAt, targets: { create: targets } } })).id;
+    postId = (await prisma.socialPost.create({ data: { caption, imageUrls: JSON.stringify(imageUrls), productHandle, scheduledAt, targets: { create: targets } } })).id;
   }
 
   let done = "scheduled";

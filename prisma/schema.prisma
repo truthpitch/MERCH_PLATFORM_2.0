@@ -318,7 +318,9 @@ model SocialAccount {
 model SocialPost {
   id            Int                @id @default(autoincrement())
   caption       String             @default("")
-  imageUrl      String? // public https URL (Meta downloads the image from it)
+  // Photos in posting order, as a JSON array of public https URLs (Meta downloads them).
+  // One photo = a normal post; 2 or more = a carousel. Empty = text only (Threads).
+  imageUrls     String             @default("[]")
   productHandle String? // the shop product it was made from, if any
   scheduledAt   DateTime? // UTC; null = post right away
   createdAt     DateTime           @default(now())

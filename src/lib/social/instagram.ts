@@ -118,8 +118,8 @@ async function checkPublishingLimit(userId: string, token: string) {
 export const instagramAdapter: SocialAdapter = {
   platform: "INSTAGRAM",
 
-  async publish({ externalUserId: userId, accessToken: token }, { caption, imageUrl, previousContainerId }, onContainer) {
-    if (!imageUrl) throw new SocialError("Instagram needs an image.");
+  async publish({ externalUserId: userId, accessToken: token }, { caption, imageUrls, previousContainerId }, onContainer) {
+    if (imageUrls.length === 0) throw new SocialError("Instagram needs an image.");
 
     // Retry: continue with the earlier upload if Instagram still has it ready.
     let containerId: string | null = null;
@@ -132,8 +132,19 @@ export const instagramAdapter: SocialAdapter = {
     await checkPublishingLimit(userId, token);
 
     if (!containerId) {
-      const created = await metaRequest<{ id: string }>(NAME, "POST", `${API}/${userId}/media`, { image_url: imageUrl, caption, access_token: token }, 60_000);
-      containerId = created.id;
+      const create = (params: Record<string, string>) =>
+        metaRequest<{ id: string }>(NAME, "POST", `${API}/${userId}/media`, { ...params, access_token: token }, 60_000).then((r) => r.id);
+      if (imageUrls.length === 1) {
+        containerId = await create({ image_url: imageUrls[0], caption });
+      } else {
+        // Carousel: one container per photo (no caption). Upload them all first, then wait
+        // until each is ready (they're processed at the same time), then create the carousel.
+        const children: string[] = [];
+        for (const url of imageUrls) children.push(await create({ image_url: url, is_carousel_item: "true" }));
+        await Promise.all(children.map((child) => waitUntilFinished(child, token)));
+        containerId = await create({ media_type: "CAROUSEL", children: children.join(","), caption });
+      }
+      // Only the post's own container is remembered: it tells a retry whether it's already published.
       await onContainer?.(containerId);
     }
     await waitUntilFinished(containerId, token);

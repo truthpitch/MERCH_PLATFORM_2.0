@@ -96,8 +96,10 @@ No Facebook Page.
 
 **Good to know about Instagram posts**
 
-- An image is required, one per post, **JPEG only**, max 8 MB, aspect ratio between 4:5 (portrait)
+- At least one photo is required, **JPEG only**, max 8 MB each, aspect ratio between 4:5 (portrait)
   and 1.91:1 (landscape). Product photos from Shopify are requested as JPEG automatically.
+- **Carousels**: add 2 to 10 photos and people swipe through them in the order you set (move them
+  with the arrows in the composer). Instagram crops every photo to the shape of the first one.
 - Captions up to 2,200 characters. Links in captions are not clickable.
 - Instagram allows a limited number of posts via the API per 24 hours (Meta mentions 50 or 100).
   The site checks the current limit before every post and shows a clear error when it's reached.
@@ -144,7 +146,8 @@ Without App Review you can only post as a Threads tester, which is exactly your 
 
 **Good to know about Threads posts**
 
-- Text only is fine; an image is optional (JPEG or PNG, max 8 MB).
+- Text only is fine; photos are optional (JPEG or PNG, max 8 MB each). Up to 20 photos make a
+  carousel.
 - Max 500 characters and max 5 different links per post. The first link gets a preview card,
   and links are clickable.
 - 250 posts per 24 hours via the API; the site checks this before posting.

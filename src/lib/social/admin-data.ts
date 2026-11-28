@@ -35,7 +35,10 @@ export async function composerProducts(): Promise<ComposerProduct[]> {
   return products.map((p) => ({
     handle: p.handle,
     title: p.title,
-    image: jpegImage(p.featuredImage?.url ?? p.images[0]?.url ?? null),
+    // All product photos (main photo first), each requested as JPEG.
+    images: [...new Set([p.featuredImage?.url, ...p.images.map((i) => i.url)].filter((u): u is string => Boolean(u)))]
+      .map((u) => jpegImage(u))
+      .filter((u): u is string => Boolean(u)),
     url: absoluteUrl(`/products/${p.handle}`),
   }));
 }

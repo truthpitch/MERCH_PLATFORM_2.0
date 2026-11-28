@@ -18,6 +18,7 @@ export function MediaPicker({
   onInsert,
   onCover,
   label = "Choose image",
+  coverLabel = "Use as cover",
 }: {
   images: PickerImage[];
   folders: PickerFolder[];
@@ -25,6 +26,8 @@ export function MediaPicker({
   onInsert?: (image: PickerImage) => void;
   onCover?: (image: PickerImage) => void;
   label?: string;
+  /** Text of the button that calls onCover (e.g. "Add to post" in the social composer). */
+  coverLabel?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -125,7 +128,7 @@ export function MediaPicker({
                         )}
                         {onCover && (
                           <button type="button" onClick={() => choose(onCover, img)} className={`${smallButtonClass} text-[11px]`}>
-                            Use as cover
+                            {coverLabel}
                           </button>
                         )}
                       </div>
