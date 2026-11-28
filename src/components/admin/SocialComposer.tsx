@@ -6,6 +6,7 @@ import { saveSocialPostAction, type ComposeState } from "@/app/admin/social-acti
 import { CAPTION_LIMIT, MAX_IMAGES, MAX_IMAGES_ANY, NEEDS_IMAGE, PLATFORM_LABEL, type Platform } from "@/lib/social/types";
 import { MediaPicker, type PickerFolder, type PickerImage } from "./MediaPicker";
 import { inputClass, labelClass, smallButtonClass } from "./styles";
+import { PlatformIcon } from "@/components/SocialIcons";
 
 export type ComposerAccount = { id: number; platform: Platform; username: string; state: "connected" | "expiring" | "expired" };
 export type ComposerProduct = { handle: string; title: string; images: string[]; url: string };
@@ -282,6 +283,7 @@ export function SocialComposer({
                   onChange={(e) => toggle(a.id, e.target.checked)}
                   className="accent-black"
                 />
+                <PlatformIcon platform={a.platform} className="h-4 w-4" />
                 <span className="font-medium">{PLATFORM_LABEL[a.platform]}</span>
                 <span className="text-neutral-500">@{a.username}</span>
                 {a.state === "expired" && <span className="text-xs">(reconnect first)</span>}

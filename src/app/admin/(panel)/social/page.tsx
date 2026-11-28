@@ -10,6 +10,7 @@ import { isSocialMock } from "@/lib/social/mock";
 import { formatAmsterdam } from "@/lib/social/time";
 import { PLATFORM_LABEL, isPlatform, parseImageUrls } from "@/lib/social/types";
 import { deleteSocialPostAction, retrySocialTargetAction } from "../../social-actions";
+import { PlatformIcon } from "@/components/SocialIcons";
 
 const STATUSES = [
   { key: "scheduled", label: "Scheduled" },
@@ -149,6 +150,7 @@ export default async function SocialAdmin({ searchParams }: { searchParams: Prom
                             <li key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                               <span className={`px-2 py-0.5 font-semibold uppercase tracking-wider ${STATUS_STYLE[t.status] ?? ""}`}>{t.status}</span>
                               <span className="font-medium text-black">
+                                <PlatformIcon platform={t.platform} className="mr-1 inline h-3.5 w-3.5 -translate-y-px" />
                                 {isPlatform(t.platform) ? PLATFORM_LABEL[t.platform] : t.platform}
                                 {t.account && <span className="font-normal text-neutral-500"> @{t.account.username}</span>}
                               </span>

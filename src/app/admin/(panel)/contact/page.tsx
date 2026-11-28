@@ -51,6 +51,42 @@ export default async function ContactAdmin({ searchParams }: { searchParams: Pro
           </div>
         </Card>
 
+        <Card title="Social media">
+          <p className="mb-4 text-sm text-neutral-600">
+            Shown as icons in the footer of every shop page. Paste the profile address (https:// is optional). Leave a field empty to hide that icon.
+          </p>
+          <div className="grid gap-5 md:grid-cols-2">
+            <div>
+              <label className={labelClass} htmlFor="socialInstagramUrl">
+                Instagram profile
+              </label>
+              <input
+                id="socialInstagramUrl"
+                name="socialInstagramUrl"
+                type="text"
+                inputMode="url"
+                defaultValue={settings.socialInstagramUrl}
+                placeholder="https://www.instagram.com/truthpitch/"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="socialThreadsUrl">
+                Threads profile
+              </label>
+              <input
+                id="socialThreadsUrl"
+                name="socialThreadsUrl"
+                type="text"
+                inputMode="url"
+                defaultValue={settings.socialThreadsUrl}
+                placeholder="https://www.threads.com/@truthpitch"
+                className={inputClass}
+              />
+            </div>
+          </div>
+        </Card>
+
         <div className="flex items-center gap-4">
           <SubmitButton>Save Contact page</SubmitButton>
           <Link href="/contact" target="_blank" className="text-sm text-neutral-600 underline underline-offset-4 hover:text-black">

@@ -11,6 +11,7 @@ import { isSocialMock } from "@/lib/social/mock";
 import { formatAmsterdam } from "@/lib/social/time";
 import { PLATFORMS, PLATFORM_LABEL, type Platform } from "@/lib/social/types";
 import { connectMockAccountAction, disconnectSocialAccountAction } from "../../../social-actions";
+import { PlatformIcon } from "@/components/SocialIcons";
 
 const STATE: Record<AccountState, { label: string; style: string }> = {
   connected: { label: "Connected", style: "bg-black text-white" },
@@ -63,7 +64,10 @@ export default async function SocialAccounts({ searchParams }: { searchParams: P
           const list = accounts.filter((a) => a.platform === platform);
           return (
             <Card key={platform} title={PLATFORM_LABEL[platform]}>
-              <p className="mb-4 text-sm text-neutral-600">{ABOUT[platform]}</p>
+              <p className="mb-4 flex items-start gap-2 text-sm text-neutral-600">
+                <PlatformIcon platform={platform} className="mt-0.5 h-5 w-5 text-black" />
+                <span>{ABOUT[platform]}</span>
+              </p>
               {list.length === 0 && <p className="mb-4 text-sm text-neutral-500">Not connected.</p>}
               <ul className="mb-4 divide-y divide-neutral-200">
                 {list.map((a) => {

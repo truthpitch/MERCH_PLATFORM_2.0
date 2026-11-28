@@ -7,6 +7,7 @@ import { LanguageSelect } from "./header/LanguageSelect";
 import { MenuDrawer } from "./header/MenuDrawer";
 import { SearchForm } from "./header/SearchForm";
 import { ThemePicker } from "./header/ThemePicker";
+import { InstagramIcon, ThreadsIcon } from "./SocialIcons";
 
 /**
  * Menu bar, built mobile first.
@@ -83,11 +84,34 @@ const FOOTER_LINKS = [
   { href: "/legal-notice", label: "Legal notice" },
 ];
 
-export function SiteFooter() {
+/** Footer with the legal links and, when set in admin → Contact, Instagram and Threads icons. */
+export function SiteFooter({ instagramUrl = "", threadsUrl = "" }: { instagramUrl?: string; threadsUrl?: string }) {
+  const socials = [
+    { href: instagramUrl, label: "TruthPitch on Instagram", Icon: InstagramIcon },
+    { href: threadsUrl, label: "TruthPitch on Threads", Icon: ThreadsIcon },
+  ].filter((s) => s.href);
   return (
     <footer className="mt-24 border-t border-neutral-200">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-xs text-neutral-500 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1">
+          {socials.length > 0 && (
+            <ul className="mb-3 flex items-center gap-1" aria-label="Follow TruthPitch">
+              {socials.map(({ href, label, Icon }) => (
+                <li key={label}>
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer me"
+                    aria-label={label}
+                    title={label}
+                    className="-ml-2 flex h-10 w-10 items-center justify-center text-neutral-600 transition-colors hover:text-black"
+                  >
+                    <Icon className="h-[22px] w-[22px]" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
           <p>© {new Date().getFullYear()} TruthPitch. All rights reserved.</p>
           <p>Printed on demand. Secure checkout by Shopify.</p>
         </div>

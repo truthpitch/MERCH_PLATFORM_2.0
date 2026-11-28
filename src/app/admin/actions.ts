@@ -290,6 +290,18 @@ export async function deleteMediaFolderAction(formData: FormData) {
 
 // ── Contact page ────────────────────────────────────────────
 
+/** A social profile address: empty, or https on the expected domain (anything else is dropped). */
+function profileUrl(formData: FormData, key: string, host: RegExp): string {
+  const value = text(formData, key, 300);
+  if (!value) return "";
+  try {
+    const u = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    return host.test(u.hostname) ? `https://${u.hostname}${u.pathname}${u.search}` : "";
+  } catch {
+    return "";
+  }
+}
+
 export async function saveContactPageAction(formData: FormData) {
   await requireAdmin();
   const contactEmail = text(formData, "contactEmail", 200);
@@ -298,6 +310,9 @@ export async function saveContactPageAction(formData: FormData) {
     contactIntro: text(formData, "contactIntro", 2000),
     // Optional address shown next to the form on the contact page.
     contactEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) ? contactEmail : "",
+    // Social profile links (footer icons): only https addresses on the platform's own domain.
+    socialInstagramUrl: profileUrl(formData, "socialInstagramUrl", /^(www\.)?instagram\.com$/),
+    socialThreadsUrl: profileUrl(formData, "socialThreadsUrl", /^(www\.)?threads\.(com|net)$/),
   };
   await prisma.siteSettings.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
   refreshSite();
