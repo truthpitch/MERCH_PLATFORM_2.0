@@ -49,9 +49,12 @@ export function BlogForm({
   siteUrl,
   media,
   folders,
+  titleSuffix = "TruthPitch",
 }: {
   post: BlogFormPost;
   siteUrl: string;
+  /** Text after the title in browser tabs and Google (admin → SEO & Traffic). */
+  titleSuffix?: string;
   /** Images from the Media library, for the image picker. */
   media: PickerImage[];
   folders: PickerFolder[];
@@ -74,7 +77,7 @@ export function BlogForm({
   const [cover, setCover] = useState(post.coverImageUrl);
 
   const effectiveSlug = slugTouched ? toSlug(slug) : toSlug(title);
-  const previewTitle = `${metaTitle || title || "Post title"} — TruthPitch`;
+  const previewTitle = titleSuffix ? `${metaTitle || title || "Post title"} — ${titleSuffix}` : metaTitle || title || "Post title";
   const previewDesc = metaDescription || excerpt || "The summary appears here. Write one so Google shows something useful.";
   const errorProps = (field: string) => (state.field === field ? { "aria-invalid": true as const } : {});
 

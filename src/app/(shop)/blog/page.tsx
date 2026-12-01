@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PostCard } from "@/components/blog/PostCard";
 import { getPublishedPosts } from "@/lib/blog";
+import { getSettings } from "@/lib/settings";
+import { siteTitles, withSuffix } from "@/lib/site-title";
 
 type Props = { searchParams: Promise<{ page?: string; tag?: string }> };
 
@@ -11,12 +13,13 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const { page, tag } = await searchParams;
   const n = Math.max(1, Math.floor(Number(page)) || 1);
   const title = tag ? `Blog: ${tag}` : n > 1 ? `Blog, page ${n}` : "Blog";
+  const { suffix } = siteTitles(await getSettings().catch(() => null));
   return {
     title,
     description: DESCRIPTION,
     // Page 1 without filters is the main blog address; other pages point search engines to themselves.
     alternates: { canonical: tag ? `/blog?tag=${encodeURIComponent(tag)}` : n > 1 ? `/blog?page=${n}` : "/blog", types: { "application/rss+xml": "/blog/rss.xml" } },
-    openGraph: { title: `${title} — TruthPitch`, description: DESCRIPTION, url: "/blog", type: "website" },
+    openGraph: { title: withSuffix(title, suffix), description: DESCRIPTION, url: "/blog", type: "website" },
   };
 }
 

@@ -7,7 +7,8 @@ import { prisma } from "@/lib/db";
 import { missingLegalFields } from "@/lib/legal";
 import { getSettings } from "@/lib/settings";
 import { GOOGLE_SITE_VERIFICATION, absoluteUrl, publicSiteUrl } from "@/lib/site";
-import { clearTrafficStatsAction, saveSeoVerificationAction } from "../../actions";
+import { clearTrafficStatsAction, saveSeoVerificationAction, saveSiteTitleAction } from "../../actions";
+import { siteTitles } from "@/lib/site-title";
 
 // Visitor statistics come from components/AnalyticsTracker → /api/track, and only exist for
 // visitors who clicked "Accept" in the cookie banner. Times are Amsterdam time.
@@ -98,6 +99,8 @@ export default async function TrafficAdmin({
     prisma.blogPost.findMany({ select: { title: true, slug: true, excerpt: true, metaDescription: true, coverImageUrl: true, coverImageAlt: true, published: true } }),
   ]);
 
+  const titles = siteTitles(settings);
+
   // ── Numbers ──
   const views = sessions.flatMap((s) => s.pageViews.map((v) => ({ ...v, session: s })));
   const visitors = new Set(sessions.map((s) => s.visitorId)).size;
@@ -133,7 +136,7 @@ export default async function TrafficAdmin({
       p.timed++;
       p.time += v.durationMs;
     }
-    if (v.title) p.title = v.title.replace(/ — TruthPitch$/, "");
+    if (v.title) p.title = titles.suffix && v.title.endsWith(` — ${titles.suffix}`) ? v.title.slice(0, -(titles.suffix.length + 3)) : v.title;
     pageStats.set(v.path, p);
   }
   const topPages = [...pageStats.entries()].sort((a, b) => b[1].views - a[1].views).slice(0, 15);
@@ -183,6 +186,7 @@ export default async function TrafficAdmin({
         description="Who visits your website, where they come from and how long they stay, plus tools to get found in Google. Only visitors who clicked Accept in the cookie banner are counted, and your own visits while signed in to the admin are skipped. Times are Amsterdam time."
       />
       <SavedNotice show={sp.saved === "1"}>Saved. Search engines can now verify your website.</SavedNotice>
+      <SavedNotice show={sp.saved === "title"}>Saved. Browser tabs and new bookmarks now use the new name; Google updates it the next time it visits.</SavedNotice>
       <SavedNotice show={sp.cleared === "1"}>All visitor statistics were deleted.</SavedNotice>
 
       <div className="mb-6 flex flex-wrap items-center gap-2 text-sm">
@@ -316,6 +320,64 @@ export default async function TrafficAdmin({
           )}
           <p className="mt-4 text-xs text-neutral-500">Click a visit to see the pages in the order they were viewed. Each visitor is only a random number: you can see what was looked at, not who it was.</p>
         </Card>
+
+        {/* ── Site name ── */}
+        <div id="site-name" className="scroll-mt-6">
+          <Card title="Name in browser tabs, bookmarks and Google">
+            <form action={saveSiteTitleAction} className="grid gap-5">
+              <div className="grid gap-5 md:grid-cols-2">
+                <div>
+                  <label htmlFor="siteTitle" className={labelClass}>
+                    Home page title
+                  </label>
+                  <input id="siteTitle" name="siteTitle" defaultValue={titles.home} maxLength={70} required className={inputClass} />
+                  <p className="mt-1 text-xs text-neutral-500">Shown when someone bookmarks your shop or opens the home page. Up to about 60 characters shows fully in Google.</p>
+                </div>
+                <div>
+                  <label htmlFor="siteTitleSuffix" className={labelClass}>
+                    Name after other pages&apos; titles
+                  </label>
+                  <input id="siteTitleSuffix" name="siteTitleSuffix" defaultValue={titles.suffix} maxLength={40} className={inputClass} />
+                  <p className="mt-1 text-xs text-neutral-500">
+                    E.g. &ldquo;About — <strong className="font-medium text-neutral-700">{titles.suffix || "…"}</strong>&rdquo;. Leave empty to show only the page title.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="siteDescription" className={labelClass}>
+                  Description <span className="normal-case tracking-normal text-neutral-400">(for Google and link previews)</span>
+                </label>
+                <textarea id="siteDescription" name="siteDescription" rows={2} maxLength={200} defaultValue={titles.description} className={inputClass} />
+                <p className="mt-1 text-xs text-neutral-500">One or two sentences, ideally 120–160 characters. Pages with their own description (products, blog posts) keep theirs.</p>
+              </div>
+
+              {/* How it looks */}
+              <div className="grid gap-3 md:grid-cols-2">
+                <div className="border border-neutral-200 p-4">
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-neutral-500">Bookmark / browser tab</p>
+                  <p className="flex items-center gap-2 text-sm text-black">
+                    <span className="inline-block h-4 w-4 shrink-0 bg-neutral-300" aria-hidden />
+                    <span className="truncate">{titles.home}</span>
+                  </p>
+                  <p className="mt-2 flex items-center gap-2 text-sm text-neutral-600">
+                    <span className="inline-block h-4 w-4 shrink-0 bg-neutral-200" aria-hidden />
+                    <span className="truncate">{titles.suffix ? `About — ${titles.suffix}` : "About"}</span>
+                  </p>
+                </div>
+                <div className="border border-neutral-200 p-4">
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-neutral-500">Google</p>
+                  <p className="truncate text-xs text-neutral-600">{siteUrl.replace(/^https?:\/\//, "")}</p>
+                  <p className="truncate text-base text-[#1a0dab]">{titles.home}</p>
+                  <p className="line-clamp-2 text-xs text-neutral-700">{titles.description}</p>
+                </div>
+              </div>
+              <p className="text-xs text-neutral-500">The preview shows what&apos;s saved now. Existing bookmarks keep their old name until they&apos;re made again.</p>
+              <div>
+                <SubmitButton>Save name</SubmitButton>
+              </div>
+            </form>
+          </Card>
+        </div>
 
         {/* ── SEO ── */}
         <div id="seo" className="scroll-mt-6">

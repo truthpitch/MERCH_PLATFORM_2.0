@@ -5,17 +5,20 @@ import { GOOGLE_SITE_VERIFICATION, SITE_NAME, publicSiteUrl } from "@/lib/site";
 import { isThemeSetting, themeCss, themeScript } from "@/lib/themes";
 import { MIME_BY_EXT } from "@/lib/uploads";
 import "./globals.css";
+import { siteTitles, withSuffix } from "@/lib/site-title";
 
 export async function generateMetadata(): Promise<Metadata> {
   // The favicon is uploaded on the admin Dashboard. If the database can't be read, carry on without it.
   const s = await getSettings().catch(() => null);
   const faviconUrl = s?.faviconUrl ?? "";
   const type = MIME_BY_EXT[faviconUrl.split(".").pop() ?? ""];
+  const titles = siteTitles(s);
   return {
     // The real domain, so relative links in metadata (canonical, link previews) become full addresses.
     metadataBase: new URL(publicSiteUrl()),
-    title: { default: "TruthPitch — Merch", template: "%s — TruthPitch" },
-    description: "Official TruthPitch merch. Clean essentials, printed on demand.",
+    // Editable in admin → SEO & Traffic.
+    title: { default: titles.home, template: withSuffix("%s", titles.suffix) },
+    description: titles.description,
     openGraph: { siteName: SITE_NAME, type: "website", locale: "en_GB" },
     ...(faviconUrl && {
       icons: { icon: [{ url: faviconUrl, ...(type && { type }) }], shortcut: faviconUrl, apple: faviconUrl },

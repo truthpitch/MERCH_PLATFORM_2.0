@@ -5,6 +5,8 @@ import { PageTitle, SavedNotice } from "@/components/admin/Card";
 import { prisma } from "@/lib/db";
 import { pickerData } from "@/lib/media";
 import { publicSiteUrl } from "@/lib/site";
+import { getSettings } from "@/lib/settings";
+import { siteTitles } from "@/lib/site-title";
 
 export default async function EditBlogPost({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
@@ -33,6 +35,7 @@ export default async function EditBlogPost({ params, searchParams }: { params: P
       <BlogForm
         key={post.updatedAt.toISOString()}
         siteUrl={publicSiteUrl()}
+        titleSuffix={siteTitles(await getSettings()).suffix}
         media={media}
         folders={folders}
         post={{

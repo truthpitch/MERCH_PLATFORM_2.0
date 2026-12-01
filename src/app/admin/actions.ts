@@ -17,6 +17,7 @@ import { prisma } from "@/lib/db";
 import { getUploadDir, isSafeFilename, removeFaviconFile } from "@/lib/uploads";
 import { folderSlug } from "@/lib/media";
 import { isMailConfigured, sendActivationEmail } from "@/lib/activation";
+import { DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from "@/lib/site-title";
 
 // ── Helpers ─────────────────────────────────────────────────
 
@@ -542,6 +543,20 @@ export async function saveSeoVerificationAction(formData: FormData) {
   await prisma.siteSettings.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
   refreshSite();
   redirect("/admin/traffic?saved=1#seo");
+}
+
+/** Name in browser tabs, bookmarks and Google. Empty title/description fall back to the standard text. */
+export async function saveSiteTitleAction(formData: FormData) {
+  await requireAdmin();
+  const data = {
+    siteTitle: text(formData, "siteTitle", 70) || DEFAULT_SITE_TITLE,
+    // May be empty on purpose: then other pages show only their own title.
+    siteTitleSuffix: text(formData, "siteTitleSuffix", 40),
+    siteDescription: text(formData, "siteDescription", 200).replace(/\s+/g, " ") || DEFAULT_SITE_DESCRIPTION,
+  };
+  await prisma.siteSettings.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
+  refreshSite();
+  redirect("/admin/traffic?saved=title#site-name");
 }
 
 /** Deletes all visitor statistics and cookie-banner counts (e.g. after testing). */
