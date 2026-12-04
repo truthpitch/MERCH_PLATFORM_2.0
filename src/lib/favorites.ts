@@ -3,6 +3,7 @@
 //  • Guests: saved in a cookie on this device. When a guest signs in or registers,
 //    those favorites are moved into the account.
 import { cookies } from "next/headers";
+import { getProducts } from "./catalog";
 import { getCustomerId } from "./customers";
 import { prisma } from "./db";
 
@@ -36,17 +37,49 @@ async function writeGuest(handles: string[]) {
     });
 }
 
-/** Handles of the visitor's favorite products, newest first. */
-export async function getFavoriteHandles(): Promise<string[]> {
-  const customerId = await getCustomerId();
+/**
+ * Handles of all products that currently exist in the shop, or null when the product list
+ * can't be loaded right now (then nothing is removed, so a hiccup never wipes favorites).
+ */
+async function existingHandles(): Promise<Set<string> | null> {
+  try {
+    const products = await getProducts();
+    return products.length > 0 ? new Set(products.map((p) => p.handle)) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function storedHandles(customerId: number | null): Promise<string[]> {
   if (!customerId) return readGuest();
   const rows = await prisma.favorite.findMany({ where: { customerId }, orderBy: { createdAt: "desc" }, select: { handle: true } });
   return rows.map((r) => r.handle);
 }
 
+/**
+ * Handles of the visitor's favorite products, newest first. Products that no longer exist in
+ * the shop are left out (and removed from the account; a guest's cookie is cleaned up the next
+ * time they tap a heart).
+ */
+export async function getFavoriteHandles(): Promise<string[]> {
+  const customerId = await getCustomerId();
+  const stored = await storedHandles(customerId);
+  if (stored.length === 0) return stored;
+  const existing = await existingHandles();
+  if (!existing) return stored;
+  const gone = stored.filter((h) => !existing.has(h));
+  if (gone.length > 0 && customerId) {
+    await prisma.favorite.deleteMany({ where: { customerId, handle: { in: gone } } }).catch(() => {});
+  }
+  return stored.filter((h) => existing.has(h));
+}
+
 /** Adds or removes a favorite. Returns the new list. */
 export async function setFavorite(handle: string, on: boolean): Promise<string[]> {
   const customerId = await getCustomerId();
+  const existing = await existingHandles();
+  // Only products that exist in the shop can be hearted.
+  if (on && existing && !existing.has(handle)) return getFavoriteHandles();
   if (customerId) {
     if (on) {
       await prisma.favorite.upsert({
@@ -59,7 +92,7 @@ export async function setFavorite(handle: string, on: boolean): Promise<string[]
     }
     return getFavoriteHandles();
   }
-  const list = (await readGuest()).filter((h) => h !== handle);
+  const list = (await readGuest()).filter((h) => h !== handle && (!existing || existing.has(h)));
   const next = on ? [handle, ...list] : list;
   await writeGuest(next);
   return next.slice(0, MAX_GUEST);
@@ -67,8 +100,12 @@ export async function setFavorite(handle: string, on: boolean): Promise<string[]
 
 /** After signing in: move this device's guest favorites into the account. */
 export async function mergeGuestFavorites(customerId: number): Promise<void> {
-  const guest = await readGuest();
-  if (guest.length === 0) return;
+  const inShop = await existingHandles();
+  const guest = (await readGuest()).filter((h) => !inShop || inShop.has(h));
+  if (guest.length === 0) {
+    await writeGuest([]);
+    return;
+  }
   const existing = new Set(
     (await prisma.favorite.findMany({ where: { customerId }, select: { handle: true } })).map((r) => r.handle),
   );
