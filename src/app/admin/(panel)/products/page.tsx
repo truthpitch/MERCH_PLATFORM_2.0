@@ -3,14 +3,15 @@ import { Card, PageTitle, SavedNotice } from "@/components/admin/Card";
 import { inputClass, smallButtonClass } from "@/components/admin/styles";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SubmitButton } from "@/components/admin/ui";
+import { CategoryBulkForm } from "@/components/admin/CategoryBulkForm";
 import { getProducts, isDemoMode } from "@/lib/catalog";
 import { CATEGORIES, explainCategory } from "@/lib/categories";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
-import { saveProductCategoryAction, saveShippingReturnsAction } from "../../actions";
+import { saveAllProductCategoriesAction, saveProductCategoryAction, saveShippingReturnsAction } from "../../actions";
 
-export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ saved?: string; shipping?: string }> }) {
+export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ saved?: string; shipping?: string; savedAll?: string }> }) {
   const [products, stories, sp, settings, guideCount] = await Promise.all([
     getProducts().catch(() => []),
     prisma.productStory.findMany(),
@@ -33,6 +34,9 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         }
       />
       <SavedNotice show={Boolean(savedTitle)}>Category saved for {savedTitle}.</SavedNotice>
+      <SavedNotice show={sp.savedAll !== undefined}>
+        {sp.savedAll === "0" ? "Nothing to save: no categories were changed." : `Categories saved for ${sp.savedAll} ${sp.savedAll === "1" ? "product" : "products"}.`}
+      </SavedNotice>
       <SavedNotice show={sp.shipping === "saved"}>Shipping &amp; returns text saved.</SavedNotice>
 
       <div className="mb-6 grid gap-6 md:grid-cols-[2fr_1fr]">
@@ -58,6 +62,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         </Card>
       </div>
 
+      <CategoryBulkForm action={saveAllProductCategoriesAction}>
       <div className="overflow-x-auto border border-neutral-200 bg-white">
         <table className="w-full min-w-[48rem] text-left text-sm">
           <thead className="border-b border-neutral-200 text-xs uppercase tracking-wider text-neutral-500">
@@ -91,13 +96,13 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                   </td>
                   <td className="px-4 py-3 text-neutral-700">{formatMoney(p.price)}</td>
                   <td className="px-4 py-3">
-                    <form action={saveProductCategoryAction} className="flex items-center gap-2">
-                      <input type="hidden" name="handle" value={p.handle} />
+                    <div className="flex items-center gap-2">
                       <select
-                        name="category"
+                        name={`category:${p.handle}`}
+                        data-category=""
                         defaultValue={chosen}
                         aria-label={`Category for ${p.title}`}
-                        className="max-w-[13rem] border border-neutral-300 bg-white px-2 py-1.5 text-sm text-black outline-none focus:border-black"
+                        className="max-w-[13rem] border border-neutral-300 bg-white px-2 py-1.5 text-sm text-black outline-none focus:border-black data-[changed]:border-amber-500 data-[changed]:bg-amber-50"
                       >
                         <option value="">Automatic{auto.category ? ` (${auto.category.label})` : " (none)"}</option>
                         {CATEGORIES.map((c) => (
@@ -106,8 +111,10 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                           </option>
                         ))}
                       </select>
-                      <button className={smallButtonClass}>Save</button>
-                    </form>
+                      <button type="submit" data-handle={p.handle} formAction={saveProductCategoryAction.bind(null, p.handle)} className={smallButtonClass}>
+                        Save
+                      </button>
+                    </div>
                     <p className="mt-1.5 max-w-[17rem] text-xs text-neutral-500">
                       {chosen ? "Chosen by hand." : `Automatic, from ${auto.reason.charAt(0).toLowerCase()}${auto.reason.slice(1)}`}
                     </p>
@@ -127,6 +134,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         </table>
         {products.length === 0 && <p className="p-6 text-sm text-neutral-600">No products found. Check the Shopify connection on the dashboard.</p>}
       </div>
+      </CategoryBulkForm>
     </>
   );
 }

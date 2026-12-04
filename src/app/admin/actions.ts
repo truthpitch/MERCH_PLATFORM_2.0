@@ -201,16 +201,39 @@ export async function saveStoryAction(formData: FormData) {
   redirect(`/admin/products/${encodeURIComponent(handle)}?saved=1`);
 }
 
-/** Picks a category for one product by hand; "" goes back to automatic. */
-export async function saveProductCategoryAction(formData: FormData) {
+/** Picks a category for one product by hand (that row's Save button); "" goes back to automatic. */
+export async function saveProductCategoryAction(productHandle: string, formData: FormData) {
   await requireAdmin();
-  const handle = text(formData, "handle", 255);
+  const handle = typeof productHandle === "string" ? productHandle.slice(0, 255) : "";
   if (!handle) return;
-  const wanted = text(formData, "category", 100);
+  // The products table sends every row's menu as "category:<handle>".
+  const wanted = text(formData, `category:${handle}`, 100);
   const category = findCategory(wanted)?.slug ?? "";
   await prisma.productStory.upsert({ where: { handle }, update: { category }, create: { handle, category } });
   refreshSite();
   redirect(`/admin/products?saved=${encodeURIComponent(handle)}`);
+}
+
+/** "Save all" on Admin → Products: stores every category that differs from what's saved. */
+export async function saveAllProductCategoriesAction(formData: FormData) {
+  await requireAdmin();
+  const wanted = new Map<string, string>();
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith("category:") || typeof value !== "string") continue;
+    const handle = key.slice("category:".length).slice(0, 255);
+    if (!handle) continue;
+    wanted.set(handle, findCategory(value.slice(0, 100))?.slug ?? "");
+  }
+  const rows = await prisma.productStory.findMany({ where: { handle: { in: [...wanted.keys()] } }, select: { handle: true, category: true } });
+  const current = new Map(rows.map((r) => [r.handle, r.category]));
+  const changed = [...wanted].filter(([handle, category]) => (current.get(handle) ?? "") !== category);
+  if (changed.length > 0) {
+    await prisma.$transaction(
+      changed.map(([handle, category]) => prisma.productStory.upsert({ where: { handle }, update: { category }, create: { handle, category } })),
+    );
+    refreshSite();
+  }
+  redirect(`/admin/products?savedAll=${changed.length}`);
 }
 
 // ── Media ───────────────────────────────────────────────────
