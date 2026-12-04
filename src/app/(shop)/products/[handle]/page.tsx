@@ -14,6 +14,7 @@ import { getProductReviews, getRatingSummaries } from "@/lib/reviews";
 import { orderingState, pauseText } from "@/lib/ordering";
 import { getSettings } from "@/lib/settings";
 import { getSizeGuide } from "@/lib/size-guides";
+import { productPhotoProps } from "@/lib/product-photo";
 
 type Props = { params: Promise<{ handle: string }> };
 
@@ -55,7 +56,7 @@ export default async function ProductPage({ params }: Props) {
               src={img.url}
               alt={img.altText ?? product.title}
               loading={i === 0 ? "eager" : "lazy"}
-              className="aspect-[4/5] w-full bg-neutral-100 object-cover"
+              {...productPhotoProps(img.url, "aspect-[4/5] w-full object-cover")}
             />
           ))}
         </div>

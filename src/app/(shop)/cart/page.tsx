@@ -6,6 +6,7 @@ import { getCurrentCustomer } from "@/lib/customers";
 import { formatMoney } from "@/lib/format";
 import { getOrderingState, pauseText } from "@/lib/ordering";
 import { checkoutAction, removeLineAction, updateLineAction } from "./actions";
+import { productPhotoProps } from "@/lib/product-photo";
 
 export const metadata: Metadata = { title: "Cart" };
 
@@ -32,7 +33,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                 <Link href={`/products/${line.handle}`} className="w-20 shrink-0 sm:w-24">
                   {line.image && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={line.image.url} alt={line.image.altText ?? line.productTitle} className="aspect-[4/5] w-full bg-neutral-100 object-cover" />
+                    <img src={line.image.url} alt={line.image.altText ?? line.productTitle} {...productPhotoProps(line.image.url, "aspect-[4/5] w-full object-cover")} />
                   )}
                 </Link>
                 <div className="flex flex-1 flex-col justify-between gap-3 sm:flex-row">

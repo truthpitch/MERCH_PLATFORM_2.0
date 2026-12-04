@@ -6,6 +6,7 @@ import { renderPost } from "@/lib/blog-format";
 import { saleInfo, toParagraphs } from "@/lib/format";
 import type { RatingSummary } from "@/lib/reviews";
 import type { Product } from "@/lib/types";
+import { productPhotoProps } from "@/lib/product-photo";
 
 export function ProductCard({ product, story, rating }: { product: Product; story?: string; rating?: RatingSummary }) {
   const image = product.featuredImage;
@@ -15,7 +16,7 @@ export function ProductCard({ product, story, rating }: { product: Product; stor
     <div>
       <div className="relative">
       <Link href={`/products/${product.handle}`} className="group block">
-        <div className="aspect-[4/5] overflow-hidden bg-neutral-100">
+        <div className="aspect-[4/5] overflow-hidden">
           {image ? (
             // Plain <img> keeps the build host-agnostic (no image optimizer needed on Hostinger).
             // eslint-disable-next-line @next/next/no-img-element
@@ -23,7 +24,7 @@ export function ProductCard({ product, story, rating }: { product: Product; stor
               src={image.url}
               alt={image.altText ?? product.title}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              {...productPhotoProps(image.url, "h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]")}
             />
           ) : null}
         </div>

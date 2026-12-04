@@ -237,6 +237,11 @@ export function themeCss(): string {
       `html[data-theme="${t.id}"] body:has(.shop-root){background:${t.bg};color:${t.ink}}`,
     );
     if (t.displayFont) out.push(`${both(" :is(h1,h2,h3)")}{font-family:${t.displayFont}}`);
+    if (t.dark) {
+      // Blending a photo into a dark page would turn it dark: dark themes put product photos on a
+      // soft tile instead (transparent photos show the tile, others show as they are).
+      out.push(`${both(" .product-photo")}{background:var(--color-neutral-100)}`, `${both(" .product-photo[data-solid]")}{mix-blend-mode:normal;filter:none}`);
+    }
     if (t.accent) {
       const on = t.onAccent ?? t.bg;
       out.push(

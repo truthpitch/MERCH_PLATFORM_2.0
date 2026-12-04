@@ -26,6 +26,20 @@ summary {
    Colours, fonts and details per theme are generated from src/lib/themes.ts and put in
    <head> by app/layout.tsx. The admin panel is not affected. */
 
+/* ── Product photos (see src/lib/product-photo.ts) ────────────
+   No background of their own: transparent photos sit on the theme's background.
+   JPEG photos (always a solid background) are blended into the page, so a white or
+   light background melts away (components/ProductPhotoTuner checks each photo).
+   Dark themes override this in src/lib/themes.ts. */
+.product-photo {
+  background: transparent;
+}
+.product-photo[data-solid] {
+  mix-blend-mode: multiply;
+  /* Set per photo by ProductPhotoTuner: brightens a light grey/beige background to white. */
+  filter: brightness(var(--photo-lift, 1));
+}
+
 /* ── Google website translator ─────────────────────────────────
    Only loaded when a visitor chooses (or their browser asks for) a language other
    than English. We use our own language menu, so hide Google's bar, tooltips and

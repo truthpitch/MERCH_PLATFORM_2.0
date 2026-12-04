@@ -15,6 +15,7 @@ import { getCustomerId } from "@/lib/customers";
 import { getFavoriteHandles } from "@/lib/favorites";
 import { orderingState, pauseText } from "@/lib/ordering";
 import { getSettings } from "@/lib/settings";
+import { ProductPhotoTuner } from "@/components/ProductPhotoTuner";
 
 // Content comes from the database and cookies, so always render on request.
 export const dynamic = "force-dynamic";
@@ -95,6 +96,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <main className="flex-1">{children}</main>
         <SiteFooter instagramUrl={settings.socialInstagramUrl} threadsUrl={settings.socialThreadsUrl} />
         <CookieBanner />
+        <ProductPhotoTuner />
         {/* Only counts visits after the visitor clicked Accept (see components/AnalyticsTracker). */}
         <Suspense fallback={null}>
           <AnalyticsTracker />
