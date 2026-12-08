@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { Card, PageTitle, SavedNotice } from "@/components/admin/Card";
-import { smallButtonClass } from "@/components/admin/styles";
-import { ConfirmButton } from "@/components/admin/ui";
+import { inputClass, labelClass, smallButtonClass } from "@/components/admin/styles";
+import { ConfirmButton, SubmitButton } from "@/components/admin/ui";
+import { BLOG_HEADING_LIMITS, blogHeading } from "@/lib/blog-heading";
 import { prisma } from "@/lib/db";
-import { deleteBlogPostAction } from "../../blog-actions";
+import { getSettings } from "@/lib/settings";
+import { deleteBlogPostAction, saveBlogHeadingAction } from "../../blog-actions";
 
 const dateTime = (d: Date) =>
   d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
@@ -14,8 +16,13 @@ function status(p: { published: boolean; publishedAt: Date | null }) {
   return { label: "Published", dot: "bg-black" };
 }
 
-export default async function BlogAdmin({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
-  const [posts, sp] = await Promise.all([prisma.blogPost.findMany({ orderBy: [{ publishedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }] }), searchParams]);
+export default async function BlogAdmin({ searchParams }: { searchParams: Promise<{ deleted?: string; heading?: string }> }) {
+  const [posts, sp, settings] = await Promise.all([
+    prisma.blogPost.findMany({ orderBy: [{ publishedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }] }),
+    searchParams,
+    getSettings(),
+  ]);
+  const heading = blogHeading(settings);
 
   return (
     <>
@@ -26,6 +33,33 @@ export default async function BlogAdmin({ searchParams }: { searchParams: Promis
         </Link>
       </div>
       <SavedNotice show={sp.deleted === "1"}>Post deleted.</SavedNotice>
+      <SavedNotice show={sp.heading === "saved"}>Blog page heading saved.</SavedNotice>
+      <div id="blog-heading" className="mb-6 scroll-mt-20">
+        <Card title="Top of the blog page">
+          <form action={saveBlogHeadingAction} className="space-y-4">
+            <div>
+              <label htmlFor="blogLabel" className={labelClass}>Small label above the heading</label>
+              <input id="blogLabel" name="blogLabel" defaultValue={heading.label} maxLength={BLOG_HEADING_LIMITS.label} className={inputClass} />
+              <p className="mt-1 text-xs text-neutral-500">Shown in small capitals. Leave empty to hide it.</p>
+            </div>
+            <div>
+              <label htmlFor="blogTitle" className={labelClass}>Heading</label>
+              <input id="blogTitle" name="blogTitle" defaultValue={heading.title} maxLength={BLOG_HEADING_LIMITS.title} required className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="blogIntro" className={labelClass}>Intro text</label>
+              <textarea id="blogIntro" name="blogIntro" defaultValue={heading.intro} maxLength={BLOG_HEADING_LIMITS.intro} rows={3} className={inputClass} />
+              <p className="mt-1 text-xs text-neutral-500">Also used as the description in Google and when the blog is shared. Leave empty to hide it.</p>
+            </div>
+            <div className="flex items-center gap-4">
+              <SubmitButton>Save</SubmitButton>
+              <Link href="/blog" target="_blank" className="text-sm underline underline-offset-4 hover:text-black">
+                View blog page
+              </Link>
+            </div>
+          </form>
+        </Card>
+      </div>
 
       <Card>
         {posts.length === 0 ? (
@@ -69,6 +103,7 @@ export default async function BlogAdmin({ searchParams }: { searchParams: Promis
           </ul>
         )}
       </Card>
+
     </>
   );
 }

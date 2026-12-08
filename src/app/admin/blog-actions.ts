@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { slugify } from "@/lib/blog-format";
+import { BLOG_HEADING_LIMITS, DEFAULT_BLOG_HEADING } from "@/lib/blog-heading";
 import { prisma } from "@/lib/db";
 
 export type BlogFormState = { error?: string; field?: "title" | "slug" };
@@ -20,6 +21,19 @@ function imageUrl(value: string): string {
   } catch {
     return "";
   }
+}
+
+/** Texts at the top of the /blog page. An empty label or intro is hidden; an empty title goes back to the default. */
+export async function saveBlogHeadingAction(fd: FormData) {
+  await requireAdmin();
+  const data = {
+    blogLabel: text(fd, "blogLabel", BLOG_HEADING_LIMITS.label),
+    blogTitle: text(fd, "blogTitle", BLOG_HEADING_LIMITS.title) || DEFAULT_BLOG_HEADING.title,
+    blogIntro: text(fd, "blogIntro", BLOG_HEADING_LIMITS.intro).replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n"),
+  };
+  await prisma.siteSettings.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
+  revalidatePath("/blog");
+  redirect("/admin/blog?heading=saved#blog-heading");
 }
 
 /** Creates (no id) or updates a blog post. */

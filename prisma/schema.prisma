@@ -70,6 +70,10 @@ model SiteSettings {
   // Social profiles shown as icons in the shop footer (empty = icon hidden). Edited in admin → Contact.
   socialInstagramUrl     String    @default("https://www.instagram.com/truthpitch/")
   socialThreadsUrl       String    @default("https://www.threads.com/@truthpitch")
+  // Top of the /blog page (admin → Blog).
+  blogLabel              String    @default("Blog")
+  blogTitle              String    @default("Stories & guides")
+  blogIntro              String    @default("Stories, guides and news from TruthPitch: the ideas behind our designs, how our merch is made and how to care for it.")
   aboutText              String    @default("There is a lot of noise out there: spin, hype and sales talk. In all of that, the truth often gets lost. TruthPitch is a pitch for the truth: clear words, honest ideas and the courage to say them out loud.\n\nThis shop is one way to carry that idea into everyday life. Each piece is a small, visible statement and a conversation starter for the things worth saying.\n\nEvery item is printed on demand when you order it, which means less waste and no warehouses full of unsold stock.")
   // About page (/about)
   aboutIntro             String    @default("TruthPitch started with a simple idea: say what matters, plainly, and stand behind it.")

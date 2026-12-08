@@ -3,23 +3,25 @@ import Link from "next/link";
 import { PostCard } from "@/components/blog/PostCard";
 import { getPublishedPosts } from "@/lib/blog";
 import { getSettings } from "@/lib/settings";
+import { blogHeading } from "@/lib/blog-heading";
 import { siteTitles, withSuffix } from "@/lib/site-title";
 
 type Props = { searchParams: Promise<{ page?: string; tag?: string }> };
-
-const DESCRIPTION = "Stories, guides and news from TruthPitch: the ideas behind our designs, how our merch is made and how to care for it.";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const { page, tag } = await searchParams;
   const n = Math.max(1, Math.floor(Number(page)) || 1);
   const title = tag ? `Blog: ${tag}` : n > 1 ? `Blog, page ${n}` : "Blog";
-  const { suffix } = siteTitles(await getSettings().catch(() => null));
+  const settings = await getSettings().catch(() => null);
+  const { suffix } = siteTitles(settings);
+  const { intro } = blogHeading(settings);
+  const description = intro || undefined;
   return {
     title,
-    description: DESCRIPTION,
+    description,
     // Page 1 without filters is the main blog address; other pages point search engines to themselves.
     alternates: { canonical: tag ? `/blog?tag=${encodeURIComponent(tag)}` : n > 1 ? `/blog?page=${n}` : "/blog", types: { "application/rss+xml": "/blog/rss.xml" } },
-    openGraph: { title: withSuffix(title, suffix), description: DESCRIPTION, url: "/blog", type: "website" },
+    openGraph: { title: withSuffix(title, suffix), description, url: "/blog", type: "website" },
   };
 }
 
@@ -27,7 +29,8 @@ export default async function BlogPage({ searchParams }: Props) {
   const sp = await searchParams;
   const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
   const tag = sp.tag?.trim().slice(0, 50) || undefined;
-  const { posts, pages } = await getPublishedPosts(page, tag);
+  const [{ posts, pages }, settings] = await Promise.all([getPublishedPosts(page, tag), getSettings().catch(() => null)]);
+  const heading = blogHeading(settings);
   const pageHref = (n: number) => {
     const p = new URLSearchParams();
     if (tag) p.set("tag", tag);
@@ -39,9 +42,9 @@ export default async function BlogPage({ searchParams }: Props) {
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <header className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">Blog</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-black sm:text-4xl">{tag ? `Posts about “${tag}”` : "Stories & guides"}</h1>
-        <p className="mt-4 text-neutral-600">{DESCRIPTION}</p>
+        {heading.label && <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">{heading.label}</p>}
+        <h1 className="text-3xl font-semibold tracking-tight text-black sm:text-4xl">{tag ? `Posts about “${tag}”` : heading.title}</h1>
+        {heading.intro && <p className="mt-4 whitespace-pre-line text-neutral-600">{heading.intro}</p>}
         {tag && (
           <Link href="/blog" className="mt-4 inline-block text-sm text-black underline underline-offset-4">
             ← All posts
