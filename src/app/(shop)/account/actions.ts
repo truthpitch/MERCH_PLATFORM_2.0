@@ -15,6 +15,7 @@ import {
 import { ACTIVATION_SEND_FAILED, ACTIVATION_UNAVAILABLE, isMailConfigured, sendActivationEmail } from "@/lib/activation";
 import { prisma } from "@/lib/db";
 import { mergeGuestFavorites } from "@/lib/favorites";
+import { setSubscribedFromAccount } from "@/lib/newsletter/subscribers";
 import { isRateLimited } from "@/lib/rate-limit";
 
 export type AccountField = "name" | "email" | "password";
@@ -100,6 +101,17 @@ export async function logoutAction() {
   await endCustomerSession();
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+/** Newsletter on/off from My account (the account's email is already confirmed). */
+export async function setNewsletterAction(formData: FormData) {
+  const id = await getCustomerId();
+  if (!id) redirect("/account/login");
+  const customer = await prisma.customer.findUnique({ where: { id }, select: { email: true } });
+  if (!customer) redirect("/account/login");
+  const on = formData.get("newsletter") === "on";
+  await setSubscribedFromAccount(customer.email, on);
+  redirect(`/account?newsletter=${on ? "on" : "off"}#newsletter`);
 }
 
 /** Permanently deletes the account and its favorites (the visitor must tick a confirmation box). */

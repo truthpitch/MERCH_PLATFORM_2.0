@@ -104,3 +104,24 @@ export async function unsubscribe(token: unknown): Promise<boolean> {
 export function unsubscribeUrl(token: string): string {
   return `${publicSiteUrl()}/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
 }
+
+/** Is this address subscribed (confirmed)? Used on the My account page. */
+export async function isSubscribed(email: string): Promise<boolean> {
+  const row = await prisma.newsletterSubscriber.findUnique({ where: { email: email.toLowerCase() }, select: { status: true } });
+  return row?.status === "subscribed";
+}
+
+/**
+ * Newsletter on/off from My account. No confirm email needed: an account can only sign in after
+ * its email address was activated with an emailed link, so the address is already confirmed.
+ */
+export async function setSubscribedFromAccount(rawEmail: string, on: boolean): Promise<void> {
+  const email = rawEmail.toLowerCase();
+  if (on) {
+    const data = { status: "subscribed", confirmedAt: new Date(), unsubscribedAt: null, confirmTokenHash: null };
+    await prisma.newsletterSubscriber.upsert({ where: { email }, update: data, create: { email, unsubscribeToken: newToken(), ...data } });
+    return;
+  }
+  const row = await prisma.newsletterSubscriber.findUnique({ where: { email } });
+  if (row && row.status !== "unsubscribed") await unsubscribe(row.unsubscribeToken);
+}

@@ -3,14 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentCustomer } from "@/lib/customers";
 import { getFavoriteHandles } from "@/lib/favorites";
-import { deleteAccountAction, logoutAction } from "./actions";
+import { isSubscribed } from "@/lib/newsletter/subscribers";
+import { deleteAccountAction, logoutAction, setNewsletterAction } from "./actions";
 
 export const metadata: Metadata = { title: "My account", robots: { index: false } };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ delete?: string; reset?: string; activated?: string }> }) {
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ delete?: string; reset?: string; activated?: string; newsletter?: string }> }) {
   const [customer, sp] = await Promise.all([getCurrentCustomer(), searchParams]);
   if (!customer) redirect("/account/login");
-  const favorites = await getFavoriteHandles();
+  const [favorites, subscribed] = await Promise.all([getFavoriteHandles(), isSubscribed(customer.email)]);
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
@@ -68,10 +69,48 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         </p>
       </div>
 
+      <div id="newsletter" className="mt-4 scroll-mt-24 border border-neutral-200 p-6 text-sm text-neutral-600">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-black">Newsletter</h2>
+        {sp.newsletter && (
+          <p role="status" className="mt-4 border border-neutral-200 bg-neutral-50 px-4 py-3 text-black">
+            {sp.newsletter === "on" ? "You're subscribed to the newsletter." : "You're unsubscribed. You won't get newsletters anymore."}
+          </p>
+        )}
+        <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            {subscribed ? (
+              <>
+                <strong className="text-black">On.</strong> You get our newsletter with new designs, stories and the occasional offer at{" "}
+                <span className="break-all text-black">{customer.email}</span>.
+              </>
+            ) : (
+              <>
+                <strong className="text-black">Off.</strong> Get new designs, stories and the occasional offer by email. You can stop any time.
+              </>
+            )}
+          </p>
+          <form action={setNewsletterAction} className="shrink-0">
+            <input type="hidden" name="newsletter" value={subscribed ? "off" : "on"} />
+            <button
+              className={
+                subscribed
+                  ? "border border-neutral-300 px-4 py-2 text-sm font-medium text-black hover:border-black"
+                  : "bg-black px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+              }
+            >
+              {subscribed ? "Turn off newsletter" : "Turn on newsletter"}
+            </button>
+          </form>
+        </div>
+      </div>
+
       <details className="mt-12 border-t border-neutral-200 pt-6" open={sp.delete === "confirm"}>
         <summary className="cursor-pointer text-sm text-neutral-500 hover:text-black">Delete my account</summary>
         <form action={deleteAccountAction} className="mt-4 space-y-4">
-          <p className="text-sm text-neutral-600">This permanently removes your account and favorites. Orders you placed are kept by Shopify.</p>
+          <p className="text-sm text-neutral-600">
+            This permanently removes your account and favorites. Orders you placed are kept by Shopify.
+            {subscribed && " Your newsletter subscription is separate: turn it off above if you don't want it anymore."}
+          </p>
           <label className="flex items-center gap-2 text-sm text-black">
             <input type="checkbox" name="confirm" className="h-4 w-4 accent-black" />
             Yes, delete my account
