@@ -235,6 +235,17 @@ async function SendingStatus({ n }: { n: { id: number; status: string; sendStart
             <input type="hidden" name="id" value={n.id} />
             <button className={smallButtonClass}>Copy into a new draft</button>
           </form>
+          {n.status === "sent" && (
+            <form action={deleteNewsletterAction}>
+              <input type="hidden" name="id" value={n.id} />
+              <ConfirmButton
+                className={smallButtonClass}
+                message="Delete this newsletter from the list, with its sending report? Emails already sent stay in people's inboxes. This can't be undone."
+              >
+                Delete
+              </ConfirmButton>
+            </form>
+          )}
         </div>
 
         {problems.length > 0 && (

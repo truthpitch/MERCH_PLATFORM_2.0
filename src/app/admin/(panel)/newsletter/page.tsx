@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Card, PageTitle, SavedNotice } from "@/components/admin/Card";
 import { smallButtonClass } from "@/components/admin/styles";
+import { ConfirmButton } from "@/components/admin/ui";
 import { prisma } from "@/lib/db";
 import { isMailConfigured } from "@/lib/mail";
-import { createNewsletterAction } from "../../newsletter-actions";
+import { createNewsletterAction, deleteNewsletterAction } from "../../newsletter-actions";
 
 const dateTime = (d: Date) =>
   d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Amsterdam" });
@@ -28,7 +29,8 @@ export default async function NewsletterAdmin({ searchParams }: { searchParams: 
           <button className="bg-black px-5 py-3 text-sm font-medium text-white hover:bg-neutral-800">+ New newsletter</button>
         </form>
       </div>
-      <SavedNotice show={sp.deleted === "1"}>Draft deleted.</SavedNotice>
+      <SavedNotice show={sp.deleted === "1"}>Newsletter deleted.</SavedNotice>
+      <SavedNotice show={sp.deleted === "sending"}>A newsletter that&apos;s still being sent can&apos;t be deleted. Open it, click “Stop sending”, then delete it.</SavedNotice>
       {!isMailConfigured() && (
         <p className="mb-6 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Email sending isn&apos;t set up on this server (SMTP settings), so sign-ups and newsletters can&apos;t be sent yet.
@@ -75,9 +77,26 @@ export default async function NewsletterAdmin({ searchParams }: { searchParams: 
                       {n.status === "sent" && n.sentAt && <span>· {dateTime(n.sentAt)}</span>}
                     </p>
                   </div>
-                  <Link href={`/admin/newsletter/${n.id}`} className={`${smallButtonClass} shrink-0 self-start sm:self-center`}>
-                    {n.status === "draft" ? "Edit" : "View"}
-                  </Link>
+                  <div className="flex shrink-0 items-center gap-2 self-start sm:self-center">
+                    <Link href={`/admin/newsletter/${n.id}`} className={smallButtonClass}>
+                      {n.status === "draft" ? "Edit" : "View"}
+                    </Link>
+                    {n.status !== "sending" && (
+                      <form action={deleteNewsletterAction}>
+                        <input type="hidden" name="id" value={n.id} />
+                        <ConfirmButton
+                          className={smallButtonClass}
+                          message={
+                            n.status === "draft"
+                              ? `Delete the draft “${n.subject || "(no subject)"}”? This can't be undone.`
+                              : `Delete “${n.subject}” from this list, with its sending report? Emails already sent stay in people's inboxes. This can't be undone.`
+                          }
+                        >
+                          Delete
+                        </ConfirmButton>
+                      </form>
+                    )}
+                  </div>
                 </li>
               );
             })}

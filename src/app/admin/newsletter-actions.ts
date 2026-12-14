@@ -70,11 +70,16 @@ export async function newsletterFormAction(fd: FormData) {
   redirect(editUrl(id, "saved=1"));
 }
 
-/** Deletes a draft (sent newsletters stay as a record of what was sent). */
+/**
+ * Deletes a newsletter (a draft, or a sent one with its sending report).
+ * One that's still being sent must be stopped first, so nothing goes out half-deleted.
+ */
 export async function deleteNewsletterAction(fd: FormData) {
   await requireAdmin();
   const id = Number(fd.get("id")) || 0;
-  await prisma.newsletter.deleteMany({ where: { id, status: "draft" } });
+  const r = await prisma.newsletter.deleteMany({ where: { id, status: { in: ["draft", "sent"] } } });
+  if (r.count === 0) redirect(`/admin/newsletter?deleted=sending`);
+  revalidatePath("/admin/newsletter");
   redirect("/admin/newsletter?deleted=1");
 }
 
