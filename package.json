@@ -21,7 +21,7 @@
     "@prisma/client": "6.19.3",
     "jose": "^6.2.17",
     "next": "16.4.6",
-    "nodemailer": "^10.5.0",
+    "nodemailer": "^10.6.7",
     "prisma": "6.19.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -35,8 +35,9 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.0"
   },
-  "//overrides": "deepmerge-ts is forced to 8.x to fix CVE-2026-40345 (pulled in by prisma > @prisma/config, which pins 7.1.5).",
+  "//overrides": "Forced versions for packages pulled in by prisma > @prisma/config, which pins vulnerable ones: deepmerge-ts 8.x fixes CVE-2026-40345 (pinned 7.1.5); effect 3.22.1+ fixes CVE-2026-121707 / GHSA-7589-6fvf-x4pw, a ReDoS (pinned 3.21.0).",
   "overrides": {
-    "deepmerge-ts": "^8.0.2"
+    "deepmerge-ts": "^8.0.2",
+    "effect": "^3.22.6"
   }
 }
