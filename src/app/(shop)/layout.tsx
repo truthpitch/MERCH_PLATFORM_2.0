@@ -94,7 +94,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         )}
         <SiteHeader cartCount={cart.totalQuantity} signedIn={customerId !== null} themeDefault={settings.themeDefault} themeLocked={settings.themeLocked} />
         <main className="flex-1">{children}</main>
-        <SiteFooter instagramUrl={settings.socialInstagramUrl} threadsUrl={settings.socialThreadsUrl} />
+        <SiteFooter
+          instagramUrl={settings.socialInstagramUrl}
+          threadsUrl={settings.socialThreadsUrl}
+          newsletter={settings.newsletterSignupOn ? { title: settings.newsletterTitle || "Join the newsletter", text: settings.newsletterText } : null}
+        />
         <CookieBanner />
         <ProductPhotoTuner />
         {/* Only counts visits after the visitor clicked Accept (see components/AnalyticsTracker). */}

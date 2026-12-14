@@ -6,6 +6,7 @@ import { HeaderIcons } from "./header/HeaderIcons";
 import { LanguageSelect } from "./header/LanguageSelect";
 import { MenuDrawer } from "./header/MenuDrawer";
 import { SearchForm } from "./header/SearchForm";
+import { NewsletterSignup } from "./NewsletterSignup";
 import { ThemePicker } from "./header/ThemePicker";
 import { InstagramIcon, ThreadsIcon } from "./SocialIcons";
 
@@ -85,13 +86,23 @@ const FOOTER_LINKS = [
 ];
 
 /** Footer with the legal links and, when set in admin → Contact, Instagram and Threads icons. */
-export function SiteFooter({ instagramUrl = "", threadsUrl = "" }: { instagramUrl?: string; threadsUrl?: string }) {
+export function SiteFooter({
+  instagramUrl = "",
+  threadsUrl = "",
+  newsletter,
+}: {
+  instagramUrl?: string;
+  threadsUrl?: string;
+  /** Newsletter sign-up above the footer; null = hidden (admin → Newsletter). */
+  newsletter?: { title: string; text: string } | null;
+}) {
   const socials = [
     { href: instagramUrl, label: "TruthPitch on Instagram", Icon: InstagramIcon },
     { href: threadsUrl, label: "TruthPitch on Threads", Icon: ThreadsIcon },
   ].filter((s) => s.href);
   return (
     <footer className="mt-24 border-t border-neutral-200">
+      {newsletter && <NewsletterSignup title={newsletter.title} text={newsletter.text} />}
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-10 text-xs text-neutral-500 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1">
           {socials.length > 0 && (

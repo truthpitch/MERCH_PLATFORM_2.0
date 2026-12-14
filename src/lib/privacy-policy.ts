@@ -1,9 +1,10 @@
 // The standard privacy policy for truthpitch.com, used until the admin writes their own
 // (admin → Legal). Same formatting as blog posts (## headings, **bold**, - lists, [links](…)).
 // Based on Shopify's template, adapted to what this website really does: its own accounts,
-// favorites, reviews and contact form, analytics only after consent, no advertising cookies, no newsletter.
+// favorites, reviews and contact form, newsletter with double opt-in, analytics only after consent,
+// no advertising cookies.
 
-export const DEFAULT_PRIVACY_POLICY = `**Last updated: 24 November 2026**
+export const DEFAULT_PRIVACY_POLICY = `**Last updated: 14 December 2026**
 
 TruthPitch operates this store and website at truthpitch.com, including all related information, content, features, tools, products and services, in order to provide you, the customer, with a curated shopping experience (the "Services"). Our checkout and payments are powered by **Shopify**, and our products are made and shipped by our production partner **Printful**.
 
@@ -23,6 +24,7 @@ When we use the term "personal information", we mean information that identifies
 - **Transaction information**, including the items you view, put in your cart, save as a favorite, purchase, return, exchange or cancel, and your past orders.
 - **Reviews** you write: your star rating and text, shown publicly with your first name and the first letter of your last name once we have approved them.
 - **Blog replies** you write: the name you give (or, when signed in, your first name and the first letter of your last name) and your reply, shown publicly under the blog post once we have approved them.
+- **Newsletter sign-up**, if you sign up for our newsletter: your email address, when you signed up and confirmed, and (if you unsubscribe) when you did.
 - **Communications with us**, including what you write in our contact form or in emails, for example a customer support question.
 - **Device and usage information**, including your IP address, browser and device type, and how you use the Services. We use this for security, for example to block repeated failed sign-in attempts, and to keep the website running. If you accept analytics cookies, we also keep anonymous visit statistics (see "Cookies and similar technologies").
 
@@ -37,7 +39,7 @@ When we use the term "personal information", we mean information that identifies
 - **Provide, tailor and improve the Services.** To perform our contract with you: process your payments, fulfill and ship your orders, manage your account and favorites, send messages about your account and orders, handle returns and exchanges, publish your approved reviews and blog replies, and improve our shop.
 - **Security and fraud prevention.** To verify your account (for example with an activation email), keep your account and payments secure, and detect and prevent fraud and misuse. If you create an account, you are responsible for keeping your password safe. Please don't share it with anyone.
 - **Communicating with you.** To answer your questions, provide customer support and maintain our relationship with you.
-- **Marketing.** We currently don't send newsletters and don't show personalised advertising. If you tick a box to receive news and offers at checkout, we only use your email address for that, and you can unsubscribe at any time. If we start other marketing, we will ask for your consent first where the law requires it.
+- **Newsletter and marketing.** If you sign up for our newsletter, we first email you a link to confirm your address; only after you click it do you receive our newsletter with new designs, stories and occasional offers. Every newsletter has an unsubscribe link, and you can also ask us to remove you. We send the newsletter ourselves through our email provider (Hostinger) and don't track whether you open it or click its links. If you tick a box to receive news and offers at Shopify's checkout, Shopify handles that list. We don't show personalised advertising.
 - **Legal reasons.** To comply with the law (for example tax and accounting rules), respond to valid requests from authorities, and protect our rights in disputes.
 
 ## Legal bases (EEA and UK)
@@ -47,7 +49,7 @@ We process your personal information on these legal bases:
 - **Contract:** to handle your order, account and customer support.
 - **Legal obligation:** for example keeping order records for tax purposes.
 - **Legitimate interests:** to secure and improve the Services and prevent fraud, as long as your interests don't outweigh ours.
-- **Consent:** for optional things like marketing emails. You can withdraw your consent at any time.
+- **Consent:** for optional things like our newsletter and other marketing emails. You can withdraw your consent at any time, for example with the unsubscribe link in every newsletter.
 
 ## Who we share personal information with
 
@@ -107,6 +109,7 @@ We keep personal information only as long as we need it:
 
 - **Your account, favorites and reviews:** until you delete your account. You can do that yourself at any time under **My account**.
 - **Blog replies:** as long as they are on the website. Ask us and we will remove yours.
+- **Newsletter:** your email address while you're subscribed. Sign-ups that are never confirmed are deleted after 30 days. After you unsubscribe we keep only your address and the date, so we can show that you unsubscribed and never email you by mistake; ask us and we'll delete it completely.
 - **Order information:** as long as required by tax and accounting law (in the Netherlands, generally 7 years).
 - **Messages to customer support:** as long as needed to help you, and to handle any follow-up.
 - **Activation and password-reset links:** they expire after 48 hours and 1 hour respectively.

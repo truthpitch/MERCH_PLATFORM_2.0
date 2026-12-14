@@ -1,7 +1,9 @@
 // POST /api/cron/publish-social: called every 5 minutes by a Hostinger cron job (see SETUP.md).
-// Publishes social posts that are due and refreshes tokens that expire within 7 days.
+// Publishes social posts that are due, refreshes tokens that expire within 7 days, and sends the
+// next batch of a newsletter that is being sent (src/lib/newsletter/send.ts).
 // Protected by CRON_SECRET, sent as "Authorization: Bearer <secret>".
 import { timingSafeEqual } from "node:crypto";
+import { sendBatch } from "@/lib/newsletter/send";
 import { publishDue, refreshExpiringTokens } from "@/lib/social/engine";
 import { envValue } from "@/lib/social/env";
 
@@ -23,5 +25,10 @@ export async function POST(request: Request) {
   const started = Date.now();
   const tokens = await refreshExpiringTokens();
   const posts = await publishDue();
-  return Response.json({ ok: true, posts, tokens, ms: Date.now() - started }, { headers: { "Cache-Control": "no-store" } });
+  // A newsletter problem must never stop social posts (they ran first) or fail the cron job.
+  const newsletter = await sendBatch().catch((err) => {
+    console.error("Newsletter batch failed", err instanceof Error ? err.message : err);
+    return { error: "Newsletter batch failed" };
+  });
+  return Response.json({ ok: true, posts, tokens, newsletter, ms: Date.now() - started }, { headers: { "Cache-Control": "no-store" } });
 }

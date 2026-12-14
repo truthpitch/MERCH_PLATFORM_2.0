@@ -70,6 +70,10 @@ model SiteSettings {
   // Social profiles shown as icons in the shop footer (empty = icon hidden). Edited in admin → Contact.
   socialInstagramUrl     String    @default("https://www.instagram.com/truthpitch/")
   socialThreadsUrl       String    @default("https://www.threads.com/@truthpitch")
+  // Newsletter sign-up in the shop footer (admin → Newsletter → Subscribers).
+  newsletterSignupOn     Boolean   @default(true)
+  newsletterTitle        String    @default("Join the newsletter")
+  newsletterText         String    @default("New designs, stories and the occasional offer. No spam, unsubscribe anytime.")
   // Top of the /blog page (admin → Blog).
   blogLabel              String    @default("Blog")
   blogTitle              String    @default("Stories & guides")
@@ -136,13 +140,13 @@ model MediaFolder {
 
 // Shop customers (accounts are optional: guests can always check out).
 model Customer {
-  id             Int             @id @default(autoincrement())
-  email          String          @unique
-  name           String          @default("")
+  id             Int               @id @default(autoincrement())
+  email          String            @unique
+  name           String            @default("")
   passwordHash   String
-  createdAt      DateTime        @default(now())
+  createdAt      DateTime          @default(now())
   // Goes up on a password reset, which signs the account out everywhere.
-  sessionVersion Int             @default(0)
+  sessionVersion Int               @default(0)
   // Set once when the emailed activation link is clicked. Until then the account can't sign in.
   activatedAt    DateTime?
   favorites      Favorite[]
@@ -154,18 +158,18 @@ model Customer {
 
 // A customer's review of a product (one per customer per product; they can edit it).
 model Review {
-  id         Int      @id @default(autoincrement())
-  handle     String   // Shopify product handle
+  id         Int       @id @default(autoincrement())
+  handle     String // Shopify product handle
   customerId Int
-  rating     Int      // 1–5 stars
-  title      String   @default("")
+  rating     Int // 1–5 stars
+  title      String    @default("")
   body       String
   // Only approved reviews are public. New and edited reviews wait for approval in admin → Reviews.
-  approved   Boolean  @default(false)
+  approved   Boolean   @default(false)
   approvedAt DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@unique([customerId, handle])
   @@index([handle])
@@ -216,21 +220,21 @@ model PasswordReset {
 
 // Blog posts, written in admin → Blog. Content uses simple formatting (## heading, **bold**, - list, [link](url), ![image](url)).
 model BlogPost {
-  id              Int       @id @default(autoincrement())
-  slug            String    @unique // the web address: /blog/<slug>
+  id              Int           @id @default(autoincrement())
+  slug            String        @unique // the web address: /blog/<slug>
   title           String
-  excerpt         String    @default("") // short summary for the list, search results and link previews
-  content         String    @default("")
-  coverImageUrl   String    @default("")
-  coverImageAlt   String    @default("")
-  author          String    @default("TruthPitch")
-  tags            String    @default("") // comma-separated
-  metaTitle       String    @default("") // optional: overrides the title in Google
-  metaDescription String    @default("") // optional: overrides the excerpt in Google
-  published       Boolean   @default(false)
+  excerpt         String        @default("") // short summary for the list, search results and link previews
+  content         String        @default("")
+  coverImageUrl   String        @default("")
+  coverImageAlt   String        @default("")
+  author          String        @default("TruthPitch")
+  tags            String        @default("") // comma-separated
+  metaTitle       String        @default("") // optional: overrides the title in Google
+  metaDescription String        @default("") // optional: overrides the excerpt in Google
+  published       Boolean       @default(false)
   publishedAt     DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
   comments        BlogComment[]
 
   @@index([published, publishedAt])
@@ -260,7 +264,7 @@ model BlogComment {
 
 model AnalyticsSession {
   id          String              @id // random id from the visitor's browser (one visit)
-  visitorId   String              // random id that lets us count returning visitors
+  visitorId   String // random id that lets us count returning visitors
   startedAt   DateTime            @default(now())
   lastSeenAt  DateTime            @default(now())
   landingPath String              @default("")
@@ -298,7 +302,7 @@ model AnalyticsPageView {
 // How many visitors clicked Accept or Reject (no personal data: just the choice and the time).
 model ConsentEvent {
   id        Int      @id @default(autoincrement())
-  choice    String   // "accepted" or "rejected"
+  choice    String // "accepted" or "rejected"
   createdAt DateTime @default(now())
 
   @@index([createdAt])
@@ -362,4 +366,55 @@ model SocialPostTarget {
 
   @@index([status])
   @@index([postId])
+}
+
+// ── Newsletter ──────────────────────────────────────────────
+// Someone who signed up in the shop footer. Double opt-in: "pending" until the emailed link is
+// clicked, then "subscribed"; "unsubscribed" after using the link in a newsletter.
+// Only the confirm token's SHA-256 hash is stored. unsubscribeToken goes into every newsletter.
+model NewsletterSubscriber {
+  id               Int                  @id @default(autoincrement())
+  email            String               @unique // lower case
+  status           String               @default("pending")
+  confirmTokenHash String?              @unique
+  confirmSentAt    DateTime?
+  unsubscribeToken String               @unique
+  createdAt        DateTime             @default(now())
+  confirmedAt      DateTime?
+  unsubscribedAt   DateTime?
+  deliveries       NewsletterDelivery[]
+
+  @@index([status])
+}
+
+// A newsletter written in admin → Newsletter. Status: draft → sending → sent.
+model Newsletter {
+  id            Int                  @id @default(autoincrement())
+  subject       String
+  body          String               @default("") // same format as blog posts (src/lib/rich-text.ts)
+  status        String               @default("draft")
+  sendStartedAt DateTime?
+  sentAt        DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  deliveries    NewsletterDelivery[]
+}
+
+// One newsletter to one subscriber. Created for everyone subscribed when sending starts, then
+// sent in small batches (see src/lib/newsletter/send.ts). Status: pending → sending → sent | failed.
+model NewsletterDelivery {
+  id           Int                   @id @default(autoincrement())
+  newsletterId Int
+  subscriberId Int?
+  email        String
+  status       String                @default("pending")
+  attempts     Int                   @default(0)
+  error        String?
+  lockedAt     DateTime?
+  sentAt       DateTime?
+  newsletter   Newsletter            @relation(fields: [newsletterId], references: [id], onDelete: Cascade)
+  subscriber   NewsletterSubscriber? @relation(fields: [subscriberId], references: [id], onDelete: SetNull)
+
+  @@unique([newsletterId, email])
+  @@index([status])
 }

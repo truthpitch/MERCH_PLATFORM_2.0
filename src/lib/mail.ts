@@ -33,7 +33,10 @@ export function contactRecipient(): string {
   return env("CONTACT_TO_EMAIL") || DEFAULT_CONTACT_EMAIL;
 }
 
-function createTransport() {
+export type MailTransport = ReturnType<typeof createTransport>;
+
+/** One connection to the mail server; pass it to several sendMail calls to reuse it (newsletters). */
+export function createTransport() {
   const s = smtpSettings();
   return nodemailer.createTransport({
     host: s.host,
@@ -50,21 +53,31 @@ export async function sendMail(options: {
   to: string;
   subject: string;
   text: string;
+  /** Optional formatted version (the text version is always sent too). */
+  html?: string;
   replyTo?: string | { name: string; address: string };
+  /** Sender name shown in the inbox. */
+  fromName?: string;
+  /** Extra mail headers, e.g. List-Unsubscribe for newsletters. */
+  headers?: Record<string, string>;
+  /** Reuse an open connection (see createTransport). */
+  transport?: MailTransport;
 }): Promise<void> {
-  await createTransport().sendMail({
+  await (options.transport ?? createTransport()).sendMail({
     // Most hosts (Hostinger included) only allow sending from the mailbox you log in with.
-    from: { name: "TruthPitch website", address: smtpSettings().from },
+    from: { name: options.fromName ?? "TruthPitch website", address: smtpSettings().from },
     to: options.to,
     replyTo: options.replyTo,
     subject: options.subject,
     text: options.text,
+    html: options.html,
+    headers: options.headers,
   });
 }
 
 /** Plain-language explanation of a mail error, without secrets. Used in logs and /api/health?mail=1. */
 export function describeMailError(err: unknown): { code: string; hint: string; detail: string } {
-  const e = err as { code?: string; responseCode?: number; message?: string };
+  const e = err as { code?: string; responseCode?: number; message?: string; command?: string };
   const code = e.code ?? (e.responseCode ? String(e.responseCode) : "UNKNOWN");
   const pass = smtpSettings().pass;
   let detail = String(e.message ?? err).replace(/\s+/g, " ").slice(0, 300);
@@ -76,6 +89,9 @@ export function describeMailError(err: unknown): { code: string; hint: string; d
   else if (["ETIMEDOUT", "ECONNECTION", "ECONNREFUSED", "ESOCKET"].includes(code))
     hint = "Can't reach the mail server: check SMTP_HOST, or try SMTP_PORT=587.";
   else if (code === "EDNS" || code === "ENOTFOUND") hint = "SMTP_HOST is not a valid server name.";
+  else if (e.responseCode && e.responseCode >= 400 && e.responseCode < 500)
+    hint = "The mail server is busy or limiting how many emails you send. It's tried again later.";
+  else if (/RCPT/i.test(e.command ?? "")) hint = "The address was refused (it may not exist or its mailbox is full).";
   else if (code === "EENVELOPE" || e.responseCode === 553 || e.responseCode === 550)
     hint = "Sender refused: SMTP_FROM must be the same mailbox as SMTP_USER (or left empty).";
   return { code, hint, detail };

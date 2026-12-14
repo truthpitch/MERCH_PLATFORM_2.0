@@ -169,7 +169,8 @@ Scheduled posts are sent by calling `POST /api/cron/publish-social` every 5 minu
 
 - publishes posts whose time has come (max 10 per run);
 - renews Instagram/Threads access that expires within 7 days;
-- marks a post that got stuck while publishing (over 15 minutes) as failed, so it's never posted twice.
+- marks a post that got stuck while publishing (over 15 minutes) as failed, so it's never posted twice;
+- sends the next batch of a newsletter that's being sent (see section 5).
 
 hPanel → **Advanced → Cron Jobs** → *Custom*. Run it every 5 minutes (`*/5 * * * *`) with this command,
 replacing `YOUR_CRON_SECRET` with the value of `CRON_SECRET`:
@@ -180,3 +181,19 @@ curl -s -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" https://www.truthpit
 
 Test it once from your own computer: the answer should start with `{"ok":true`.
 A wrong or missing secret gives `401 Unauthorized`.
+
+## 5. Newsletter
+
+Admin → **Newsletter**. People sign up with the form at the bottom of every shop page. They get an
+email with a confirm link and are only added once they click it (double opt-in, as EU privacy law
+expects). Every newsletter has an unsubscribe link and a one-click "Unsubscribe" header for Gmail and Apple Mail.
+
+What it needs:
+
+- **Email sending (SMTP_*)**: the same mailbox settings as the contact form. Newsletters are sent from that mailbox.
+- **The cron job from section 4**: clicking *Send* sends the first 10 emails right away. Every cron
+  run (every 5 minutes) sends the next batch, 30 by default. Change that with
+  `NEWSLETTER_BATCH_SIZE` (1–200). Mailboxes have a sending limit per hour and day, so check
+  your email plan before raising it. If the mail server says "too many", the rest simply waits for the next run.
+
+Sign-ups that are never confirmed are deleted after 30 days. Subscribers → *Download list (CSV)* exports the list.
