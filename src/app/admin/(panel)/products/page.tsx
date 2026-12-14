@@ -43,7 +43,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
       {duplicates.length > 0 && (
         <div role="alert" className="mb-6 border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-950">
           <p className="font-semibold">
-            {duplicates.length === 1 ? "1 product is" : `${duplicates.length} products are`} listed more than once, so the shop shows {duplicates.length === 1 ? "it" : "them"} twice.
+            {duplicates.length === 1 ? "1 product name is" : `${duplicates.length} product names are`} used by more than one product, so the shop shows {duplicates.length === 1 ? "it" : "them"} twice with the same name.
           </p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             {duplicates.map((g) => (
@@ -53,9 +53,10 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
             ))}
           </ul>
           <p className="mt-3">
-            This comes from Shopify, not the website (for example when Printful synced a product again). Fix: in <strong>Shopify → Products</strong>, open the
-            copy you don&apos;t want (compare the handle in the address bar), then set its <strong>Status</strong> to <em>Archived</em> or delete it. Within a
-            minute the shop shows each product once. Check in <strong>Printful → Stores</strong> that the product you keep is the synced one.
+            Usually this is the same design in another colour, saved in Printful as a separate product. To show it once with a colour choice: in
+            <strong> Printful → Stores</strong>, edit one of them and add the other colour, then delete the extra product in Printful (that removes it from
+            Shopify too). Or keep both and give each its colour in the name, e.g. &ldquo;&hellip; – Black&rdquo;. A real copy (same colour) can simply be archived
+            in <strong>Shopify → Products</strong>.
           </p>
         </div>
       )}
@@ -113,7 +114,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                       <div>
                         <p className="font-medium text-black">{p.title}</p>
                         <p className="text-xs text-neutral-500">{p.handle}</p>
-                        {duplicateHandles.has(p.handle) && <p className="mt-0.5 text-xs font-medium text-amber-700">Listed more than once</p>}
+                        {duplicateHandles.has(p.handle) && <p className="mt-0.5 text-xs font-medium text-amber-700">Same name as another product</p>}
                       </div>
                     </div>
                   </td>
