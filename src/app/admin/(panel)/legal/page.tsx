@@ -9,6 +9,7 @@ import { shippingPolicy } from "@/lib/shipping-policy";
 import { termsOfService } from "@/lib/terms";
 import { cookiePolicy } from "@/lib/cookie-policy";
 import { howItWorks } from "@/lib/how-it-works";
+import { ourPromise } from "@/lib/our-promise";
 import { getSettings } from "@/lib/settings";
 import { saveLegalAction } from "../../actions";
 
@@ -23,6 +24,7 @@ export default async function LegalAdmin({ searchParams }: { searchParams: Promi
     { name: "privacyPolicyText", title: "Privacy policy", href: "/privacy-policy", text: privacyPolicy(s), custom: Boolean(s.privacyPolicyText), help: "Which personal data you collect, why, with whom you share it, cookies and visitors' rights." },
     { name: "cookiePolicyText", title: "Cookie policy", href: "/cookie-policy", text: cookiePolicy(s), custom: Boolean(s.cookiePolicyText), help: "Every cookie the website uses, and how visitors accept or reject analytics (the cookie banner)." },
     { name: "howItWorksText", title: "How it works", href: "/how-it-works", text: howItWorks(s), custom: Boolean(s.howItWorksText), help: "A help page that explains ordering, payment, production, shipping, returns, accounts, reviews and cookies step by step." },
+    { name: "ourPromiseText", title: "Our promise (materials & packaging)", href: "/our-promise", text: ourPromise(s), custom: Boolean(s.ourPromiseText), help: "What your products are made of, their certifications, made to order and packaging. Only state facts you can prove (EU rules on green claims): no general words like eco-friendly, green or sustainable. Check every fact against Printful's product page, and update it when you add or change a product." },
   ];
 
   return (
@@ -126,6 +128,15 @@ export default async function LegalAdmin({ searchParams }: { searchParams: Promi
                   View page ↗
                 </Link>
               </div>
+              {p.name === "ourPromiseText" && (
+                <label className="mb-4 flex items-start gap-3 border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm">
+                  <input type="checkbox" name="ourPromiseOn" defaultChecked={s.ourPromiseOn} className="mt-0.5 h-4 w-4 accent-black" />
+                  <span>
+                    <strong>Show this page on the website</strong> (with a link in the footer). While it&apos;s off, only you can see it, when logged in to the admin.
+                    Switch it on once you&apos;ve checked the facts.
+                  </span>
+                </label>
+              )}
               <RichTextEditor name={p.name} label={`${p.title} text`} defaultValue={p.text} minHeight={360} />
               <p className="mt-2 text-xs text-neutral-500">
                 Update the <strong>Last updated</strong> date at the top when you change it. Empty the text and save to go back to the standard text. Use the same text

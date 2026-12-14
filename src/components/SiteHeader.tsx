@@ -76,6 +76,7 @@ const FOOTER_LINKS = [
   { href: "/about", label: "About" },
   { href: "/blog", label: "Blog" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/our-promise", label: "Our promise" },
   { href: "/contact", label: "Contact us" },
   { href: "/shipping-policy", label: "Shipping" },
   { href: "/refund-policy", label: "Refund policy" },
@@ -90,9 +91,12 @@ export function SiteFooter({
   instagramUrl = "",
   threadsUrl = "",
   newsletter,
+  showOurPromise = false,
 }: {
   instagramUrl?: string;
   threadsUrl?: string;
+  /** Link to /our-promise, once it's switched on in admin → Legal. */
+  showOurPromise?: boolean;
   /** Newsletter sign-up above the footer; null = hidden (admin → Newsletter). */
   newsletter?: { title: string; text: string } | null;
 }) {
@@ -128,7 +132,7 @@ export function SiteFooter({
         </div>
         <nav aria-label="Footer">
           <ul className="flex flex-wrap gap-x-4 gap-y-2">
-            {FOOTER_LINKS.map((l) => (
+            {FOOTER_LINKS.filter((l) => l.href !== "/our-promise" || showOurPromise).map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="underline underline-offset-2 hover:text-black">
                   {l.label}

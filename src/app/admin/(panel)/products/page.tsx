@@ -5,6 +5,7 @@ import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SubmitButton } from "@/components/admin/ui";
 import { CategoryBulkForm } from "@/components/admin/CategoryBulkForm";
 import { getProducts, isDemoMode } from "@/lib/catalog";
+import { findDuplicateProducts } from "@/lib/duplicate-products";
 import { CATEGORIES, explainCategory } from "@/lib/categories";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
@@ -21,6 +22,8 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
   ]);
   const storyByHandle = new Map(stories.map((s) => [s.handle, s]));
   const overrides = new Map(stories.filter((s) => s.category).map((s) => [s.handle, s.category]));
+  const duplicates = findDuplicateProducts(products);
+  const duplicateHandles = new Set(duplicates.flat().map((p) => p.handle));
   const savedTitle = sp.saved ? products.find((p) => p.handle === sp.saved)?.title : undefined;
 
   return (
@@ -37,6 +40,25 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
       <SavedNotice show={sp.savedAll !== undefined}>
         {sp.savedAll === "0" ? "Nothing to save: no categories were changed." : `Categories saved for ${sp.savedAll} ${sp.savedAll === "1" ? "product" : "products"}.`}
       </SavedNotice>
+      {duplicates.length > 0 && (
+        <div role="alert" className="mb-6 border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-950">
+          <p className="font-semibold">
+            {duplicates.length === 1 ? "1 product is" : `${duplicates.length} products are`} listed more than once, so the shop shows {duplicates.length === 1 ? "it" : "them"} twice.
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {duplicates.map((g) => (
+              <li key={g[0].handle}>
+                <strong>{g[0].title}</strong>: {g.map((p) => p.handle).join(", ")}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3">
+            This comes from Shopify, not the website (for example when Printful synced a product again). Fix: in <strong>Shopify → Products</strong>, open the
+            copy you don&apos;t want (compare the handle in the address bar), then set its <strong>Status</strong> to <em>Archived</em> or delete it. Within a
+            minute the shop shows each product once. Check in <strong>Printful → Stores</strong> that the product you keep is the synced one.
+          </p>
+        </div>
+      )}
       <SavedNotice show={sp.shipping === "saved"}>Shipping &amp; returns text saved.</SavedNotice>
 
       <div className="mb-6 grid gap-6 md:grid-cols-[2fr_1fr]">
@@ -91,6 +113,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                       <div>
                         <p className="font-medium text-black">{p.title}</p>
                         <p className="text-xs text-neutral-500">{p.handle}</p>
+                        {duplicateHandles.has(p.handle) && <p className="mt-0.5 text-xs font-medium text-amber-700">Listed more than once</p>}
                       </div>
                     </div>
                   </td>

@@ -12,6 +12,7 @@ import { DEFAULT_SHIPPING_POLICY } from "@/lib/shipping-policy";
 import { DEFAULT_TERMS } from "@/lib/terms";
 import { DEFAULT_COOKIE_POLICY } from "@/lib/cookie-policy";
 import { DEFAULT_HOW_IT_WORKS } from "@/lib/how-it-works";
+import { DEFAULT_OUR_PROMISE } from "@/lib/our-promise";
 import { isThemeSetting } from "@/lib/themes";
 import { prisma } from "@/lib/db";
 import { getUploadDir, isSafeFilename, removeFaviconFile } from "@/lib/uploads";
@@ -524,6 +525,8 @@ export async function saveLegalAction(formData: FormData) {
     termsText: policyText(formData, "termsText", DEFAULT_TERMS),
     cookiePolicyText: policyText(formData, "cookiePolicyText", DEFAULT_COOKIE_POLICY),
     howItWorksText: policyText(formData, "howItWorksText", DEFAULT_HOW_IT_WORKS),
+    ourPromiseText: policyText(formData, "ourPromiseText", DEFAULT_OUR_PROMISE),
+    ourPromiseOn: formData.get("ourPromiseOn") === "on",
   };
   await prisma.siteSettings.upsert({ where: { id: 1 }, update: data, create: { id: 1, ...data } });
   refreshSite();

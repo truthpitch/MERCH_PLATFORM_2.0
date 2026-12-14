@@ -3,16 +3,18 @@ import type { MetadataRoute } from "next";
 import { getProducts } from "@/lib/catalog";
 import { CATEGORIES } from "@/lib/categories";
 import { prisma } from "@/lib/db";
+import { getSettings } from "@/lib/settings";
 import { absoluteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, posts] = await Promise.all([
+  const [products, posts, settings] = await Promise.all([
     getProducts().catch(() => []),
     prisma.blogPost
       .findMany({ where: { published: true, publishedAt: { lte: new Date() } }, select: { slug: true, updatedAt: true }, orderBy: { publishedAt: "desc" } })
       .catch(() => []),
+    getSettings().catch(() => null),
   ]);
 
   return [
@@ -31,5 +33,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/privacy-policy"), changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/cookie-policy"), changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/how-it-works"), changeFrequency: "monthly", priority: 0.5 },
+    ...(settings?.ourPromiseOn ? [{ url: absoluteUrl("/our-promise"), changeFrequency: "monthly" as const, priority: 0.5 }] : []),
   ];
 }

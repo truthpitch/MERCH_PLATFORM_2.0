@@ -18,7 +18,7 @@ Right after paying, you receive an **order confirmation** by email. Prices inclu
 
 ## 3. We make it for you
 
-We don't keep stock. Your order goes straight to our production partner **Printful**, who prints your item on demand. That means less waste and no unsold piles of clothes.
+We don't keep stock. Your order goes straight to our production partner **Printful**, who prints your item on demand. That way we don't make stock that might never be sold.
 
 Production usually takes **2 to 5 business days**. Some products, like knitwear, shoes and some all-over prints, take a little longer. Read more in our [shipping policy](/shipping-policy).
 

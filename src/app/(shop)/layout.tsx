@@ -97,6 +97,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
         <SiteFooter
           instagramUrl={settings.socialInstagramUrl}
           threadsUrl={settings.socialThreadsUrl}
+          showOurPromise={settings.ourPromiseOn}
           newsletter={settings.newsletterSignupOn ? { title: settings.newsletterTitle || "Join the newsletter", text: settings.newsletterText } : null}
         />
         <CookieBanner />
