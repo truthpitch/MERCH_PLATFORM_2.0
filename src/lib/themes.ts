@@ -128,7 +128,8 @@ export const THEMES: Theme[] = [
 & :is(a,button).bg-black:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
 & :is(a,button).border-black{border-width:2px;box-shadow:4px 4px 0 #000}
 & :is(h1,h2){font-weight:700;letter-spacing:-0.03em}
-& header{border-bottom:2px solid #000}`,
+& header{border-bottom:2px solid #000}
+& .search-bar{border:2px solid #000;box-shadow:4px 4px 0 #000}`,
   },
   {
     id: "klein",
@@ -174,7 +175,7 @@ export const THEMES: Theme[] = [
     dark: false,
     bodyFont: ROUNDED,
     radius: "16px",
-    extraCss: `& :is(a,button).bg-black,& :is(a,button).border-black{border-radius:999px}`,
+    extraCss: `& :is(a,button).bg-black,& :is(a,button).border-black,& .search-bar{border-radius:999px}`,
   },
   {
     id: "forest",
@@ -253,7 +254,7 @@ export function themeCss(): string {
     }
     if (t.radius) {
       out.push(
-        `${both(" :is(a,button).bg-black")},${both(" :is(a,button).border-black")},${both(" :is(input,select,textarea)")},${both(" img")}{border-radius:${t.radius}}`,
+        `${both(" :is(a,button).bg-black")},${both(" :is(a,button).border-black")},${both(" :is(input,select,textarea)")},${both(" img")},${both(" .search-bar")}{border-radius:${t.radius}}`,
       );
     }
     if (t.extraCss) {

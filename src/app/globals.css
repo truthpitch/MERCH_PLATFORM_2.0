@@ -40,6 +40,19 @@ summary {
   filter: brightness(var(--photo-lift, 1));
 }
 
+/* ── Header search bar (components/header/SearchForm.tsx) ───────
+   The bar itself has the outline and the theme's rounding; the field and button inside it stay
+   square and borderless, whatever a theme does to other fields and buttons. */
+.search-bar :is(input, button) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.search-bar input:focus {
+  outline: none;
+}
+
 /* ── Google website translator ─────────────────────────────────
    Only loaded when a visitor chooses (or their browser asks for) a language other
    than English. We use our own language menu, so hide Google's bar, tooltips and
