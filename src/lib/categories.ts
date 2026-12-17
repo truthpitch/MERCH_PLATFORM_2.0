@@ -2,7 +2,7 @@
 //
 // A product lands in a category based on (in this order):
 //   0. a category chosen for it in the admin (Products tab), if any,
-//   1. its Shopify "Product type" (e.g. "T-Shirt", "Hoodie", "Mug"),
+//   1. its Shopify "Product type" (e.g. "T-Shirt", "Hoodie", "Hat"),
 //   2. its title,
 //   3. its Shopify tags.
 // Words are matched whole and plurals count too ("cap" also matches "Caps").
@@ -11,20 +11,17 @@ import type { Product } from "./types";
 
 export type Category = { slug: string; label: string; keywords: string[] };
 
-// Order matters: the first category that matches wins (beanies before hats, etc.).
+// Order matters: the first category that matches wins.
 export const CATEGORIES: Category[] = [
   { slug: "t-shirts", label: "T-shirts", keywords: ["t shirt", "tshirt", "tee", "tank top", "long sleeve"] },
   { slug: "hoodies-sweatshirts", label: "Hoodies & sweatshirts", keywords: ["hoodie", "sweatshirt", "crewneck", "sweater", "zip up"] },
-  { slug: "beanies", label: "Beanies", keywords: ["beanie", "knit hat", "toque"] },
-  { slug: "hats-caps", label: "Hats & caps", keywords: ["hat", "cap", "snapback", "trucker", "bucket hat", "visor"] },
-  { slug: "stickers-decals", label: "Stickers & decals", keywords: ["sticker", "decal"] },
-  { slug: "posters-prints", label: "Posters & prints", keywords: ["poster", "print", "art print", "canvas", "framed"] },
-  { slug: "mugs-drinkware", label: "Mugs & drinkware", keywords: ["mug", "drinkware", "tumbler", "bottle", "glass", "cup"] },
+  { slug: "headwear", label: "Headwear", keywords: ["hat", "cap", "beanie", "toque", "snapback", "trucker", "visor", "headwear"] },
   { slug: "tote-bags-backpacks", label: "Tote bags & backpacks", keywords: ["tote", "bag", "backpack", "drawstring"] },
-  { slug: "phone-cases", label: "Phone cases", keywords: ["phone case", "iphone case", "samsung case", "phone", "iphone"] },
-  { slug: "pins-patches", label: "Pins & patches", keywords: ["pin", "patch", "enamel pin", "badge"] },
   { slug: "socks", label: "Socks", keywords: ["sock"] },
 ];
+
+// Categories that were merged into another one, so old links keep working.
+const MERGED: Record<string, string> = { "hats-caps": "headwear", beanies: "headwear" };
 
 const normalize = (s: string) =>
   ` ${s
@@ -44,7 +41,9 @@ function mentions(text: string, keywords: string[]): boolean {
 }
 
 export function findCategory(slug: string | undefined | null): Category | null {
-  return CATEGORIES.find((c) => c.slug === slug) ?? null;
+  if (!slug) return null;
+  const current = Object.hasOwn(MERGED, slug) ? MERGED[slug] : slug;
+  return CATEGORIES.find((c) => c.slug === current) ?? null;
 }
 
 /** Category slugs chosen by hand in the admin (Products tab), keyed by product handle. */
