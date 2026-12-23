@@ -62,7 +62,7 @@ export const colorLabel = (slug: string) => SHOP_COLORS.find((c) => c.slug === s
 /** Cleans a stored or submitted list of colours: known ones only, no doubles, in the fixed order. */
 export const cleanColors = (slugs: string[]) => inOrder(slugs);
 
-const isColorOption = (name: string) => /^colou?rs?$|farbe|couleur|kleur/i.test(name.trim());
+export const isColorOption = (name: string) => /^colou?rs?$|farbe|couleur|kleur/i.test(name.trim());
 
 /** The value of a variant's Color option, or null when it has none. */
 export function variantColorName(v: ProductVariant): string | null {

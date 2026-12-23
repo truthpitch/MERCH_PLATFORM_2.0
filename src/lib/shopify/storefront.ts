@@ -62,6 +62,7 @@ const PRODUCT_FIELDS = /* GraphQL */ `
         price { amount currencyCode }
         compareAtPrice { amount currencyCode }
         selectedOptions { name value }
+        image { url altText }
       }
     }
   }

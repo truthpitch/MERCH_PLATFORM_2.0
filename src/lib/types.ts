@@ -13,6 +13,8 @@ export type ProductVariant = {
   compareAtPrice?: Money | null;
   /** e.g. [{ name: "Color", value: "Black" }, { name: "Size", value: "M" }] */
   selectedOptions?: { name: string; value: string }[];
+  /** The photo of this variant, e.g. the item in this colour. */
+  image?: ProductImage | null;
 };
 
 export type Product = {

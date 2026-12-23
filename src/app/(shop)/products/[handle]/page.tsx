@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart";
 import { FoldSection, MoreInfo, ProductDetails, TextFold } from "@/components/MoreInfo";
+import { ProductPhotos } from "@/components/product/ProductPhotos";
+import { VariantChoiceProvider } from "@/components/product/VariantChoice";
 import { FavoriteButton } from "@/components/favorites/FavoritesProvider";
 import { ProductGrid } from "@/components/ProductCard";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
@@ -14,7 +16,6 @@ import { getProductReviews, getRatingSummaries } from "@/lib/reviews";
 import { orderingState, pauseText } from "@/lib/ordering";
 import { getSettings } from "@/lib/settings";
 import { getSizeGuide } from "@/lib/size-guides";
-import { productPhotoProps } from "@/lib/product-photo";
 
 type Props = { params: Promise<{ handle: string }> };
 
@@ -46,20 +47,10 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
+      <VariantChoiceProvider variants={product.variants}>
       <section className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-16">
         {/* Images */}
-        <div className="space-y-4">
-          {images.map((img, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={img.url}
-              src={img.url}
-              alt={img.altText ?? product.title}
-              loading={i === 0 ? "eager" : "lazy"}
-              {...productPhotoProps(img.url, "aspect-[4/5] w-full object-cover")}
-            />
-          ))}
-        </div>
+        <ProductPhotos images={images} title={product.title} />
 
         {/* Details */}
         {/* min-w-0: lets wide content (the size table) scroll inside instead of widening the page. */}
@@ -74,7 +65,7 @@ export default async function ProductPage({ params }: Props) {
             </a>
           )}
           <div className="mt-6">
-            <AddToCart variants={product.variants} hasSizeGuide={Boolean(sizeGuide)} pausedMessage={ordering.paused ? pauseText(ordering) : null} />
+            <AddToCart hasSizeGuide={Boolean(sizeGuide)} pausedMessage={ordering.paused ? pauseText(ordering) : null} />
           </div>
           <div className="mt-3">
             <FavoriteButton handle={product.handle} title={product.title} variant="full" />
@@ -92,6 +83,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
         </div>
       </section>
+      </VariantChoiceProvider>
 
       <ReviewsSection handle={product.handle} productTitle={product.title} signedIn={Boolean(customerId)} {...reviews} />
 
