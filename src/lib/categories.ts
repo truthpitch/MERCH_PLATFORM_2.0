@@ -17,7 +17,6 @@ export const CATEGORIES: Category[] = [
   { slug: "hoodies-sweatshirts", label: "Hoodies & sweatshirts", keywords: ["hoodie", "sweatshirt", "crewneck", "sweater", "zip up"] },
   { slug: "headwear", label: "Headwear", keywords: ["hat", "cap", "beanie", "toque", "snapback", "trucker", "visor", "headwear"] },
   { slug: "tote-bags-backpacks", label: "Tote bags & backpacks", keywords: ["tote", "bag", "backpack", "drawstring"] },
-  { slug: "socks", label: "Socks", keywords: ["sock"] },
 ];
 
 // Categories that were merged into another one, so old links keep working.

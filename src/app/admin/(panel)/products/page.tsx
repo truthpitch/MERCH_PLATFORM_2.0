@@ -4,13 +4,15 @@ import { inputClass, smallButtonClass } from "@/components/admin/styles";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SubmitButton } from "@/components/admin/ui";
 import { CategoryBulkForm } from "@/components/admin/CategoryBulkForm";
+import { ColorPicker } from "@/components/admin/ColorPicker";
 import { getProducts, isDemoMode } from "@/lib/catalog";
 import { findDuplicateProducts } from "@/lib/duplicate-products";
 import { CATEGORIES, explainCategory } from "@/lib/categories";
+import { cleanColors, explainColors } from "@/lib/colors";
 import { prisma } from "@/lib/db";
 import { formatMoney } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
-import { saveAllProductCategoriesAction, saveProductCategoryAction, saveShippingReturnsAction } from "../../actions";
+import { saveAllProductRowsAction, saveProductRowAction, saveShippingReturnsAction } from "../../actions";
 
 export default async function ProductsAdmin({ searchParams }: { searchParams: Promise<{ saved?: string; shipping?: string; savedAll?: string }> }) {
   const [products, stories, sp, settings, guideCount] = await Promise.all([
@@ -18,7 +20,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
     prisma.productStory.findMany(),
     searchParams,
     getSettings(),
-    prisma.sizeGuide.count(),
+    prisma.sizeGuide.count({ where: { category: { in: CATEGORIES.map((c) => c.slug) } } }),
   ]);
   const storyByHandle = new Map(stories.map((s) => [s.handle, s]));
   const overrides = new Map(stories.filter((s) => s.category).map((s) => [s.handle, s.category]));
@@ -33,12 +35,12 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         description={
           isDemoMode()
             ? "Showing sample products (demo mode). Once Shopify is connected, your real products appear here."
-            : "Products, prices and stock are managed in Shopify / Printful. Here you set each product's shop category and edit its “MORE INFO” story."
+            : "Products, prices and stock are managed in Shopify / Printful. Here you set each product's shop category and colours, and edit its “MORE INFO” story."
         }
       />
-      <SavedNotice show={Boolean(savedTitle)}>Category saved for {savedTitle}.</SavedNotice>
+      <SavedNotice show={Boolean(savedTitle)}>Saved: {savedTitle}.</SavedNotice>
       <SavedNotice show={sp.savedAll !== undefined}>
-        {sp.savedAll === "0" ? "Nothing to save: no categories were changed." : `Categories saved for ${sp.savedAll} ${sp.savedAll === "1" ? "product" : "products"}.`}
+        {sp.savedAll === "0" ? "Nothing to save: nothing was changed." : `Saved ${sp.savedAll} ${sp.savedAll === "1" ? "product" : "products"}.`}
       </SavedNotice>
       {duplicates.length > 0 && (
         <div role="alert" className="mb-6 border border-amber-300 bg-amber-50 px-4 py-4 text-sm text-amber-950">
@@ -85,13 +87,14 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
         </Card>
       </div>
 
-      <CategoryBulkForm action={saveAllProductCategoriesAction}>
+      <CategoryBulkForm action={saveAllProductRowsAction}>
       <div className="overflow-x-auto border border-neutral-200 bg-white">
-        <table className="w-full min-w-[48rem] text-left text-sm">
+        <table className="w-full min-w-[62rem] text-left text-sm">
           <thead className="border-b border-neutral-200 text-xs uppercase tracking-wider text-neutral-500">
             <tr>
               <th className="px-4 py-3 font-medium">Product</th>
               <th className="px-4 py-3 font-medium">Price</th>
+              <th className="px-4 py-3 font-medium">Colour</th>
               <th className="px-4 py-3 font-medium">Category</th>
               <th className="px-4 py-3 font-medium">Story</th>
               <th className="px-4 py-3" />
@@ -102,6 +105,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
               const custom = storyByHandle.get(p.handle);
               const status = custom?.story.trim() ? "Custom" : p.defaultStory ? "Sample text" : "Empty";
               const chosen = overrides.get(p.handle) ?? "";
+              const savedColors = cleanColors((custom?.colors ?? "").split(","));
               const auto = explainCategory(p); // what it would be without a hand-picked category
               return (
                 <tr key={p.id} className="align-top">
@@ -120,6 +124,16 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                   </td>
                   <td className="px-4 py-3 text-neutral-700">{formatMoney(p.price)}</td>
                   <td className="px-4 py-3">
+                    <ColorPicker
+                      key={savedColors.join(",")}
+                      handle={p.handle}
+                      title={p.title}
+                      photo={p.featuredImage?.url ?? ""}
+                      saved={savedColors}
+                      auto={explainColors(p)}
+                    />
+                  </td>
+                  <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
                       <select
                         name={`category:${p.handle}`}
@@ -135,7 +149,7 @@ export default async function ProductsAdmin({ searchParams }: { searchParams: Pr
                           </option>
                         ))}
                       </select>
-                      <button type="submit" data-handle={p.handle} formAction={saveProductCategoryAction.bind(null, p.handle)} className={smallButtonClass}>
+                      <button type="submit" data-handle={p.handle} formAction={saveProductRowAction.bind(null, p.handle)} className={smallButtonClass}>
                         Save
                       </button>
                     </div>

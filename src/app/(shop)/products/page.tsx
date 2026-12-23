@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ProductGrid } from "@/components/ProductCard";
 import { ShopControls } from "@/components/ShopControls";
-import { getCategoryOverrides, getProductStories, getProducts } from "@/lib/catalog";
+import { getCategoryOverrides, getColorOverrides, getProductStories, getProducts } from "@/lib/catalog";
 import { CATEGORIES, findCategory, productsInCategory } from "@/lib/categories";
 import { getRatingSummaries } from "@/lib/reviews";
 import { PRICE_BANDS, SORTS, applyShopQuery, filterOptions, hasFilters, parseShopQuery } from "@/lib/shop-filters";
@@ -19,12 +19,12 @@ export default async function ProductsPage({ searchParams }: Props) {
   const sp = await searchParams;
   const category = findCategory(sp.category);
   const query = parseShopQuery(sp);
-  const [all, overrides] = await Promise.all([getProducts(), getCategoryOverrides()]);
+  const [all, overrides, colorOverrides] = await Promise.all([getProducts(), getCategoryOverrides(), getColorOverrides()]);
   const inCategory = category ? productsInCategory(all, category.slug, overrides) : all;
-  const products = applyShopQuery(inCategory, query);
+  const products = applyShopQuery(inCategory, query, colorOverrides);
   const [stories, ratings] = await Promise.all([getProductStories(products), getRatingSummaries(products.map((p) => p.handle))]);
   // Menus only offer sizes and colours that exist in this category.
-  const { sizes, colors } = filterOptions(inCategory);
+  const { sizes, colors } = filterOptions(inCategory, colorOverrides);
   const currency = all[0]?.price.currencyCode ?? "";
   // Category links keep the chosen sort order (filters start fresh in a new category).
   const sortQuery = query.sort !== "newest" ? `sort=${query.sort}` : "";
@@ -111,6 +111,7 @@ export default async function ProductsPage({ searchParams }: Props) {
           sorts={SORTS.map((s) => ({ value: s.key, label: s.label }))}
           sizes={sizes}
           colors={colors}
+          color={query.color}
           prices={PRICE_BANDS.map((b) => ({ value: b.key, label: b.label }))}
           currency={currency}
         />

@@ -14,7 +14,7 @@ M | 102 | 74 | 21
 Measurements are of the garment laid flat.`;
 
 // Clothing categories come first: they're the ones that usually need a size guide.
-const APPAREL = new Set(["t-shirts", "hoodies-sweatshirts", "headwear", "socks"]);
+const APPAREL = new Set(["t-shirts", "hoodies-sweatshirts", "headwear"]);
 
 export default async function SizeGuidesAdmin({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const [rows, sp] = await Promise.all([prisma.sizeGuide.findMany(), searchParams]);

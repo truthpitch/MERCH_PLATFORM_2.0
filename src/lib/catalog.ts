@@ -1,5 +1,6 @@
 // Single entry point for product data. Uses Shopify when configured, otherwise
 // the sample catalog — pages never need to know which one is active.
+import { cleanColors, type ColorOverrides } from "./colors";
 import { prisma } from "./db";
 import { SAMPLE_PRODUCTS } from "./sample-products";
 import { isShopifyConfigured, shopifyGetProduct, shopifyGetProducts } from "./shopify/storefront";
@@ -40,6 +41,12 @@ export async function getRelatedProducts(handle: string, limit = 4): Promise<Pro
 export async function getCategoryOverrides(): Promise<Map<string, string>> {
   const rows = await prisma.productStory.findMany({ where: { category: { not: "" } }, select: { handle: true, category: true } });
   return new Map(rows.map((r) => [r.handle, r.category]));
+}
+
+/** Colours ticked by hand in the admin, keyed by product handle. */
+export async function getColorOverrides(): Promise<ColorOverrides> {
+  const rows = await prisma.productStory.findMany({ where: { colors: { not: "" } }, select: { handle: true, colors: true } });
+  return new Map(rows.map((r) => [r.handle, cleanColors(r.colors.split(","))]));
 }
 
 /** The "MORE INFO" story: admin-edited text wins, then the sample default. */

@@ -14,12 +14,15 @@ export function ShopControls({
   sorts,
   sizes,
   colors,
+  color,
   prices,
   currency,
 }: {
   sorts: Option[];
   sizes: string[];
-  colors: string[];
+  colors: Option[];
+  /** The chosen colour, cleaned: older links may hold another name for it. */
+  color: string;
   prices: Option[];
   currency: string;
 }) {
@@ -28,7 +31,7 @@ export function ShopControls({
   const params = useSearchParams();
   const [pending, startTransition] = useTransition();
 
-  const value = (key: string) => params.get(key) ?? "";
+  const value = (key: string) => (key === "color" && params.get(key) ? color : params.get(key)) ?? "";
   const active = ["size", "color", "price"].some((k) => value(k));
 
   function update(key: string, v: string) {
@@ -79,7 +82,7 @@ export function ShopControls({
       <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
         {field("sort", "Sort by", "sort", sorts)}
         {sizes.length > 0 && field("filter-size", "Size", "size", sizes.map((s) => ({ value: s, label: s })), "All sizes")}
-        {colors.length > 0 && field("filter-color", "Colour", "color", colors.map((c) => ({ value: c, label: c })), "All colours")}
+        {colors.length > 0 && field("filter-color", "Colour", "color", colors, "All colours")}
         {field(
           "filter-price",
           `Price (${currency})`,
