@@ -4,7 +4,7 @@ import { AddToCart } from "@/components/AddToCart";
 import { FoldSection, MoreInfo, ProductDetails, TextFold } from "@/components/MoreInfo";
 import { ProductPhotos } from "@/components/product/ProductPhotos";
 import { VariantChoiceProvider } from "@/components/product/VariantChoice";
-import { FavoriteButton } from "@/components/favorites/FavoritesProvider";
+import { ProductFavoriteButton } from "@/components/product/ProductFavoriteButton";
 import { ProductGrid } from "@/components/ProductCard";
 import { ReviewsSection } from "@/components/reviews/ReviewsSection";
 import { Stars } from "@/components/reviews/Stars";
@@ -17,15 +17,17 @@ import { orderingState, pauseText } from "@/lib/ordering";
 import { getSettings } from "@/lib/settings";
 import { getSizeGuide } from "@/lib/size-guides";
 
-type Props = { params: Promise<{ handle: string }> };
+type Props = { params: Promise<{ handle: string }>; searchParams: Promise<{ color?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).handle);
   return product ? { title: product.title, description: product.description.slice(0, 160) } : {};
 }
 
-export default async function ProductPage({ params }: Props) {
-  const { handle } = await params;
+export default async function ProductPage({ params, searchParams }: Props) {
+  const [{ handle }, sp] = await Promise.all([params, searchParams]);
+  // ?color=burgundy (links from Favorites) opens the page with that colour chosen.
+  const color = typeof sp.color === "string" ? sp.color : "";
   const product = await getProduct(handle);
   if (!product) notFound();
 
@@ -47,7 +49,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <>
-      <VariantChoiceProvider variants={product.variants}>
+      <VariantChoiceProvider key={`${handle}:${color}`} variants={product.variants} color={color}>
       <section className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 md:gap-16">
         {/* Images */}
         <ProductPhotos images={images} title={product.title} />
@@ -68,7 +70,7 @@ export default async function ProductPage({ params }: Props) {
             <AddToCart hasSizeGuide={Boolean(sizeGuide)} pausedMessage={ordering.paused ? pauseText(ordering) : null} />
           </div>
           <div className="mt-3">
-            <FavoriteButton handle={product.handle} title={product.title} variant="full" />
+            <ProductFavoriteButton handle={product.handle} title={product.title} />
           </div>
           {/* All fold open on click and start closed; one line between them. */}
           <div className="mt-10 divide-y divide-neutral-200 border-y border-neutral-200 empty:hidden">

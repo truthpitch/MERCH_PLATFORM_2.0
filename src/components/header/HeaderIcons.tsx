@@ -16,7 +16,7 @@ function Badge({ count }: { count: number }) {
 
 /** Account, favorites and cart icons on the right of the menu bar. */
 export function HeaderIcons({ cartCount, signedIn }: { cartCount: number; signedIn: boolean }) {
-  const { handles } = useFavorites();
+  const { items } = useFavorites();
   return (
     <div className="flex items-center">
       <Link href={signedIn ? "/account" : "/account/login"} aria-label={signedIn ? "My account" : "Sign in or create an account"} title={signedIn ? "My account" : "Sign in"} className={iconLink}>
@@ -27,9 +27,9 @@ export function HeaderIcons({ cartCount, signedIn }: { cartCount: number; signed
         {/* Small dot = signed in */}
         {signedIn && <span aria-hidden className="absolute right-1.5 top-2 h-2 w-2 rounded-full border border-white bg-black" />}
       </Link>
-      <Link href="/favorites" aria-label={`Favorites (${handles.length})`} title="Favorites" className={iconLink}>
+      <Link href="/favorites" aria-label={`Favorites (${items.length})`} title="Favorites" className={iconLink}>
         <HeartIcon size={22} />
-        <Badge count={handles.length} />
+        <Badge count={items.length} />
       </Link>
       <Link href="/cart" aria-label={`Cart (${cartCount})`} title="Cart" className={`${iconLink} -mr-2 sm:mr-0`}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

@@ -3,11 +3,15 @@
 import { createContext, useContext, useEffect, useState, useTransition } from "react";
 import { toggleFavoriteAction } from "@/app/(shop)/favorites/actions";
 
+// An item is "handle:colour", or just "handle" for products without colours. On shop cards, "handle"
+// stands for the product in any colour.
 type FavoritesValue = {
-  handles: string[];
-  isFavorite: (handle: string) => boolean;
-  toggle: (handle: string) => void;
+  items: string[];
+  isFavorite: (item: string) => boolean;
+  toggle: (item: string) => void;
 };
+
+const matches = (saved: string, item: string) => saved === item || (!item.includes(":") && saved.startsWith(`${item}:`));
 
 const FavoritesContext = createContext<FavoritesValue | null>(null);
 
@@ -17,27 +21,29 @@ const FavoritesContext = createContext<FavoritesValue | null>(null);
  * (database for accounts, cookie for guests).
  */
 export function FavoritesProvider({ initial, children }: { initial: string[]; children: React.ReactNode }) {
-  const [handles, setHandles] = useState(initial);
+  const [items, setItems] = useState(initial);
   const [, startTransition] = useTransition();
   const initialKey = initial.join(",");
 
   // When the server sends a new list (e.g. after signing in), use it.
   useEffect(() => {
-    setHandles(initialKey ? initialKey.split(",") : []);
+    setItems(initialKey ? initialKey.split(",") : []);
   }, [initialKey]);
 
-  function toggle(handle: string) {
-    const on = !handles.includes(handle);
-    const previous = handles;
-    setHandles(on ? [handle, ...handles] : handles.filter((h) => h !== handle));
+  const isFavorite = (item: string) => items.some((saved) => matches(saved, item));
+
+  function toggle(item: string) {
+    const on = !isFavorite(item);
+    const previous = items;
+    setItems(on ? [item, ...items] : items.filter((saved) => !matches(saved, item)));
     startTransition(async () => {
-      const saved = await toggleFavoriteAction(handle, on).catch(() => null);
-      setHandles(saved ?? previous);
+      const saved = await toggleFavoriteAction(item, on).catch(() => null);
+      setItems(saved ?? previous);
     });
   }
 
   return (
-    <FavoritesContext.Provider value={{ handles, isFavorite: (h) => handles.includes(h), toggle }}>
+    <FavoritesContext.Provider value={{ items, isFavorite, toggle }}>
       {children}
     </FavoritesContext.Provider>
   );
@@ -65,16 +71,16 @@ export function HeartIcon({ filled, size = 20 }: { filled?: boolean; size?: numb
  * variant "overlay": round white button on a product image.
  * variant "full":    outlined button with text, for the product page.
  */
-export function FavoriteButton({ handle, title, variant = "overlay" }: { handle: string; title: string; variant?: "overlay" | "full" }) {
+export function FavoriteButton({ item, title, variant = "overlay" }: { item: string; title: string; variant?: "overlay" | "full" }) {
   const { isFavorite, toggle } = useFavorites();
-  const on = isFavorite(handle);
+  const on = isFavorite(item);
   const label = on ? `Remove ${title} from favorites` : `Add ${title} to favorites`;
 
   if (variant === "full") {
     return (
       <button
         type="button"
-        onClick={() => toggle(handle)}
+        onClick={() => toggle(item)}
         aria-pressed={on}
         className="flex w-full items-center justify-center gap-2 border border-neutral-300 px-6 py-3 text-sm font-medium text-black hover:border-black"
       >
@@ -87,7 +93,7 @@ export function FavoriteButton({ handle, title, variant = "overlay" }: { handle:
   return (
     <button
       type="button"
-      onClick={() => toggle(handle)}
+      onClick={() => toggle(item)}
       aria-pressed={on}
       aria-label={label}
       title={label}

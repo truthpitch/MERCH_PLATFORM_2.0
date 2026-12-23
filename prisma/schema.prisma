@@ -206,10 +206,11 @@ model Favorite {
   id         Int      @id @default(autoincrement())
   customerId Int
   handle     String
+  color      String   @default("") // e.g. "oxford-navy" (src/lib/product-colors.ts); empty = no colour, or saved before colours were kept
   createdAt  DateTime @default(now())
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  @@unique([customerId, handle])
+  @@unique([customerId, handle, color])
 }
 
 // "Forgot password" links. Only a hash of the token is stored; links work once, for 1 hour.

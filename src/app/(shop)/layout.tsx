@@ -12,7 +12,7 @@ import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { isAdmin } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
 import { getCustomerId } from "@/lib/customers";
-import { getFavoriteHandles } from "@/lib/favorites";
+import { getFavorites } from "@/lib/favorites";
 import { orderingState, pauseText } from "@/lib/ordering";
 import { getSettings } from "@/lib/settings";
 import { ProductPhotoTuner } from "@/components/ProductPhotoTuner";
@@ -43,7 +43,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     );
   }
 
-  const [cart, customerId, favorites, jar] = await Promise.all([getCart(), getCustomerId(), getFavoriteHandles(), cookies()]);
+  const [cart, customerId, favorites, jar] = await Promise.all([getCart(), getCustomerId(), getFavorites(), cookies()]);
 
   const ordering = orderingState(settings);
 

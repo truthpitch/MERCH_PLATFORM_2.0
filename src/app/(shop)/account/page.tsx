@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentCustomer } from "@/lib/customers";
-import { getFavoriteHandles } from "@/lib/favorites";
+import { getFavorites } from "@/lib/favorites";
 import { isSubscribed } from "@/lib/newsletter/subscribers";
 import { deleteAccountAction, logoutAction, setNewsletterAction } from "./actions";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "My account", robots: { index: false 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ delete?: string; reset?: string; activated?: string; newsletter?: string }> }) {
   const [customer, sp] = await Promise.all([getCurrentCustomer(), searchParams]);
   if (!customer) redirect("/account/login");
-  const [favorites, subscribed] = await Promise.all([getFavoriteHandles(), isSubscribed(customer.email)]);
+  const [favorites, subscribed] = await Promise.all([getFavorites(), isSubscribed(customer.email)]);
 
   return (
     <section className="mx-auto max-w-3xl px-4 py-16 sm:px-6">

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState } from "react";
+import { variantColorKey } from "@/lib/product-colors";
 import type { ProductVariant } from "@/lib/types";
 
 // The chosen variant (colour, size …) of the product on the page. Shared by the buttons (AddToCart)
@@ -10,8 +11,12 @@ type Choice = { variants: ProductVariant[]; variant: ProductVariant | undefined;
 
 const ChoiceContext = createContext<Choice>({ variants: [], variant: undefined, choose: () => {} });
 
-export function VariantChoiceProvider({ variants, children }: { variants: ProductVariant[]; children: React.ReactNode }) {
-  const [id, choose] = useState<string | null>(null);
+/** `color`: the colour to start with ("oxford-navy"), if the product has it. */
+export function VariantChoiceProvider({ variants, color = "", children }: { variants: ProductVariant[]; color?: string; children: React.ReactNode }) {
+  const [id, choose] = useState<string | null>(() => {
+    const inColor = color ? variants.filter((v) => variantColorKey(v) === color) : [];
+    return (inColor.find((v) => v.availableForSale) ?? inColor[0])?.id ?? null;
+  });
   const value = useMemo(
     () => ({ variants, variant: variants.find((v) => v.id === id) ?? variants.find((v) => v.availableForSale) ?? variants[0], choose }),
     [variants, id],

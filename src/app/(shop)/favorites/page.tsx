@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ProductGrid } from "@/components/ProductCard";
+import { ProductCard, productGridClass } from "@/components/ProductCard";
 import { getProducts } from "@/lib/catalog";
 import { getCustomerId } from "@/lib/customers";
-import { getFavoriteHandles } from "@/lib/favorites";
+import { getFavorites } from "@/lib/favorites";
+import { productInColor, splitItem } from "@/lib/product-colors";
 import { getRatingSummaries } from "@/lib/reviews";
-import type { Product } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Favorites", robots: { index: false } };
 
 export default async function FavoritesPage() {
-  const [handles, products, customerId] = await Promise.all([getFavoriteHandles(), getProducts(), getCustomerId()]);
+  const [items, products, customerId] = await Promise.all([getFavorites(), getProducts(), getCustomerId()]);
   const byHandle = new Map(products.map((p) => [p.handle, p]));
   // Keep the order in which they were saved; skip products that no longer exist.
-  const favorites = handles.map((h) => byHandle.get(h)).filter((p): p is Product => Boolean(p));
-  const ratings = await getRatingSummaries(favorites.map((p) => p.handle));
+  const favorites = items.flatMap((item) => {
+    const { handle, color } = splitItem(item);
+    const product = byHandle.get(handle);
+    return product ? [{ item, handle, color, ...productInColor(product, color) }] : [];
+  });
+  const ratings = await getRatingSummaries([...new Set(favorites.map((f) => f.handle))]);
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
@@ -43,7 +47,11 @@ export default async function FavoritesPage() {
           </Link>
         </div>
       ) : (
-        <ProductGrid products={favorites} ratings={ratings} />
+        <div className={productGridClass}>
+          {favorites.map((f) => (
+            <ProductCard key={f.item} product={f.product} rating={ratings.get(f.handle)} color={f.colorName ? { key: f.color, name: f.colorName } : undefined} />
+          ))}
+        </div>
       )}
     </section>
   );

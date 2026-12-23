@@ -6,16 +6,28 @@ import { renderPost } from "@/lib/blog-format";
 import { saleInfo, toParagraphs } from "@/lib/format";
 import type { RatingSummary } from "@/lib/reviews";
 import type { Product } from "@/lib/types";
+import { favoriteItem } from "@/lib/product-colors";
 import { productPhotoProps } from "@/lib/product-photo";
 
-export function ProductCard({ product, story, rating }: { product: Product; story?: string; rating?: RatingSummary }) {
+/** `color`: the card shows the product in this one colour (favorites): its name, link and heart are for that colour. */
+export function ProductCard({
+  product,
+  story,
+  rating,
+  color,
+}: {
+  product: Product;
+  story?: string;
+  rating?: RatingSummary;
+  color?: { key: string; name: string };
+}) {
   const image = product.featuredImage;
   const paragraphs = story ? toParagraphs(story) : [];
   const onSale = product.variants.some((v) => saleInfo(v.price, v.compareAtPrice)) || Boolean(saleInfo(product.price, product.compareAtPrice));
   return (
     <div>
       <div className="relative">
-      <Link href={`/products/${product.handle}`} className="group block">
+      <Link href={`/products/${product.handle}${color ? `?color=${color.key}` : ""}`} className="group block">
         <div className="aspect-[4/5] overflow-hidden">
           {image ? (
             // Plain <img> keeps the build host-agnostic (no image optimizer needed on Hostinger).
@@ -29,7 +41,10 @@ export function ProductCard({ product, story, rating }: { product: Product; stor
           ) : null}
         </div>
         <div className="mt-3 flex items-start justify-between gap-3 text-sm">
-          <h3 className="font-medium text-neutral-900 group-hover:underline group-hover:underline-offset-4">{product.title}</h3>
+          <div>
+            <h3 className="font-medium text-neutral-900 group-hover:underline group-hover:underline-offset-4">{product.title}</h3>
+            {color && <p className="mt-0.5 text-xs text-neutral-500">{color.name}</p>}
+          </div>
           <p className="shrink-0 text-right">
             <Price price={product.price} compareAtPrice={product.compareAtPrice} />
           </p>
@@ -50,7 +65,7 @@ export function ProductCard({ product, story, rating }: { product: Product; stor
       )}
       {/* The heart sits on the image, outside the link so it can be clicked on its own. */}
       <div className="absolute right-2 top-2">
-        <FavoriteButton handle={product.handle} title={product.title} />
+        <FavoriteButton item={favoriteItem(product.handle, color?.key ?? "")} title={color ? `${product.title} (${color.name})` : product.title} />
       </div>
       </div>
       {!product.availableForSale && <p className="mt-1 text-xs uppercase tracking-wider text-neutral-500">Sold out</p>}
@@ -73,6 +88,8 @@ export function ProductCard({ product, story, rating }: { product: Product; stor
   );
 }
 
+export const productGridClass = "grid grid-cols-2 items-start gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4";
+
 /**
  * Pass `stories` (handle → MORE INFO text) to show a foldable MORE INFO under each title,
  * and `ratings` (handle → average and count) to show review stars.
@@ -88,7 +105,7 @@ export function ProductGrid({
 }) {
   if (products.length === 0) return <p className="text-sm text-neutral-500">No products found.</p>;
   return (
-    <div className="grid grid-cols-2 items-start gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+    <div className={productGridClass}>
       {products.map((p) => (
         <ProductCard key={p.id} product={p} story={stories?.get(p.handle)} rating={ratings?.get(p.handle)} />
       ))}
