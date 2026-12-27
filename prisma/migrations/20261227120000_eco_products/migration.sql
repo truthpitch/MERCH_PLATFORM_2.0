@@ -1,0 +1,25 @@
+-- CreateTable
+CREATE TABLE "EcoProduct" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "sortOrder" INTEGER NOT NULL,
+    "name" TEXT NOT NULL,
+    "advice" TEXT NOT NULL,
+    "priceEur" REAL,
+    "priceCheckedOn" TEXT,
+    "materialEu" TEXT NOT NULL,
+    "certificates" TEXT NOT NULL DEFAULT '[]',
+    "certificateLabel" TEXT,
+    "category" TEXT NOT NULL,
+    "sizes" TEXT NOT NULL DEFAULT '',
+    "sizeStandard" TEXT,
+    "euCertificateStated" BOOLEAN NOT NULL,
+    "printfulUrl" TEXT NOT NULL,
+    "note" TEXT,
+    "inShop" BOOLEAN NOT NULL DEFAULT false,
+    "certificateVerified" BOOLEAN NOT NULL DEFAULT false,
+    "shopifyProductUrl" TEXT,
+    "internalNotes" TEXT,
+    "editedFields" TEXT NOT NULL DEFAULT '',
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL
+);

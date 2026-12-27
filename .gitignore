@@ -18,6 +18,10 @@ next-env.d.ts
 /prisma/*.db-journal
 /uploads/
 
+# internal data (the GitHub repository is public)
+/prisma/seed/*.json
+/printful-eco-products.json
+
 # misc
 .DS_Store
 Thumbs.db

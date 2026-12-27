@@ -15,6 +15,7 @@ const ICONS = {
   theme:
     "M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z M7.5 11.5h.01 M10.5 7.5h.01 M15.5 7.5h.01",
   products: "M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z",
+  eco: "M5 17C5 8 10 4 20 4c0 10-4 15-11 15-2.500 0-4-.8-4-2z M4 21c1.500-5 4.500-8.500 9-10.500",
   orders: "M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10",
   reviews: "m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8L12 2.5Z",
   accounts: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21a7 7 0 0 1 14 0 M16 3.5a4 4 0 0 1 0 7 M18 14a6 6 0 0 1 4 7",
@@ -59,6 +60,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Shop",
     items: [
       { href: "/admin/products", label: "Products", icon: "products" },
+      { href: "/admin/eco-products", label: "Eco products", icon: "eco" },
       { href: "/admin/orders", label: "Orders", icon: "orders" },
       { href: "/admin/reviews", label: "Reviews", icon: "reviews", badge: "reviews" },
       { href: "/admin/accounts", label: "User accounts", icon: "accounts" },

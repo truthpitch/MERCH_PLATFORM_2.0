@@ -424,3 +424,31 @@ model NewsletterDelivery {
   @@unique([newsletterId, email])
   @@index([status])
 }
+
+// Printful's eco products the owner could sell (admin → Eco products). Internal: never shown in the
+// shop. Filled from printful-eco-products.json by the import; rules in src/lib/eco-products.ts.
+model EcoProduct {
+  id                  String   @id
+  sortOrder           Int
+  name                String
+  advice              String // start | later | verify_first
+  priceEur            Float? // Printful's catalogue price incl. VAT, excl. shipping; not the selling price
+  priceCheckedOn      String? // YYYY-MM-DD
+  materialEu          String // for production in Europe; shown exactly as stored
+  certificates        String   @default("[]") // JSON list for the filter, e.g. ["GOTS","OCS"]
+  certificateLabel    String? // the certificates as shown, with remarks such as "some variants"
+  category            String
+  sizes               String   @default("")
+  sizeStandard        String? // "US" = Printful shows US sizes
+  euCertificateStated Boolean // false = Printful states the certificate only for US production
+  printfulUrl         String
+  note                String?
+  // Only changed in the admin, never by an import (nor is advice, once the product exists)
+  inShop              Boolean  @default(false)
+  certificateVerified Boolean  @default(false)
+  shopifyProductUrl   String?
+  internalNotes       String?
+  editedFields        String   @default("") // imported fields changed by hand, comma-separated: an import skips them
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}

@@ -10,6 +10,8 @@
     "start": "node scripts/prepare-db.mjs && node node_modules/next/dist/bin/next start",
     "postinstall": "node node_modules/prisma/build/index.js generate",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "test": "node --test tests/eco-products.test.mjs",
+    "eco:import": "node scripts/import-eco-products.mjs",
     "db:migrate": "node node_modules/prisma/build/index.js migrate dev",
     "db:deploy": "node node_modules/prisma/build/index.js migrate deploy",
     "db:studio": "node node_modules/prisma/build/index.js studio"

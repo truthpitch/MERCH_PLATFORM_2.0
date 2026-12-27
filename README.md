@@ -96,6 +96,7 @@ The code is commented where credentials go. See:
 | **Theme** | Choose the default theme (with live previews of all 12) and whether **visitors can choose** their own theme or everyone gets a **fixed theme** (the palette button is then hidden and saved choices are ignored) |
 | **Legal** | Legal notice / Impressum (company name, address, email, phone, KvK and VAT number) for `/legal-notice`, and the policy pages `/terms-of-service`, `/shipping-policy`, `/refund-policy` `/privacy-policy`, `/cookie-policy` and the help page `/how-it-works` (standard texts are used until you write your own; each box shows "Standard text" or "Your own text"). Shopify requires both for iDEAL | Wero |
 | **Products** | Choose each product's shop **category** (Automatic shows which one it gets and why), edit the **MORE INFO** story (and optional image), the **Shipping & returns** text for every product page, and the **Size guides** (one table per category) |
+| **Eco products** | Internal list of Printful's organic and recycled products: advice, Printful price, material, certificates, in shop. A product whose certificate Printful only states for US production can't be set to in shop until **Certificate verified** is on. **Import from file** loads `printful-eco-products.json` and can be repeated: your own fields and hand edits are kept. Never shown in the shop |
 | **Blog** | Write, edit, schedule, publish and delete posts. Per post: title, web address, summary, text (text editor with bold, italic, text sizes, lists, quotes, links, dividing lines and images), cover image, tags, author, SEO title and description with a live Google preview. Five starter posts come as drafts |
 | **Media** | Upload images (JPG/PNG/WebP/GIF, 5 MB each, up to 20 at once) into folders (General, Blog, Products, Pages, or your own). Images keep their own name (duplicates get “(1)”, “(2)” …) and live at `/media/<folder>/<name>`. Search by name, filter by folder, rename, move (the URL stays the same), copy the URL, delete. In the blog editor, “Insert image” and “Choose image” open the same library with search, folders and upload |
 | **Reviews** | New and edited customer reviews wait here for approval (the Dashboard shows how many). Approve, hide or delete; filter on Waiting / Approved / All |
@@ -151,6 +152,8 @@ src/
 | `npm run db:migrate` | Creates or applies migrations in development |
 | `npm run db:studio` | Opens a database browser |
 | `npm run typecheck` | Checks TypeScript types |
+| `npm test` | Tests the eco products import and rules (Node 22.18+) |
+| `npm run eco:import` | Imports `prisma/seed/printful-eco-products.json` into the local database (Node 22.18+). The file is git-ignored because the repository is public; on the live site, upload it in **Admin → Eco products** |
 
 ## Deploying
 
