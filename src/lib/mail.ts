@@ -92,6 +92,7 @@ export function describeMailError(err: unknown): { code: string; hint: string; d
   else if (e.responseCode && e.responseCode >= 400 && e.responseCode < 500)
     hint = "The mail server is busy or limiting how many emails you send. It's tried again later.";
   else if (/RCPT/i.test(e.command ?? "")) hint = "The address was refused (it may not exist or its mailbox is full).";
+  else if (code === "EENVELOPE" && /recipient/i.test(detail)) hint = "This is not a valid email address, so nothing was sent to it.";
   else if (code === "EENVELOPE" || e.responseCode === 553 || e.responseCode === 550)
     hint = "Sender refused: SMTP_FROM must be the same mailbox as SMTP_USER (or left empty).";
   return { code, hint, detail };
